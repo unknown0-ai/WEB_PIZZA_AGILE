@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý đơn hàng — Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --ink:#1C1814; --bark:#2E261E; --ember:#C0392B;
+            --rust:#D4502A; --cream:#FAF6EF; --linen:#F2EBE0;
+            --sand:#E8DDD0; --stone:#C8BAA8; --ash:#8C7B6E; --white:#FFFDFB;
+            --sidebar:240px;
+            --font-display:'Cormorant Garamond',serif;
+            --font-body:'Jost',sans-serif;
+            --font-jp:'Noto Serif JP',serif;
+        }
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:var(--font-body); background:#f5f0e8; color:var(--ink); -webkit-font-smoothing:antialiased; display:flex; min-height:100vh; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width:var(--sidebar); background:var(--ink); flex-shrink:0;
+            position:fixed; top:0; left:0; bottom:0; overflow-y:auto;
+            display:flex; flex-direction:column;
+        }
+        .sidebar-brand {
+            padding:1.5rem 1.4rem 1rem; border-bottom:1px solid rgba(255,255,255,0.08);
+        }
+        .brand-main { font-family:var(--font-display);font-size:1.5rem;font-weight:600;color:var(--cream);letter-spacing:0.04em; }
+        .brand-main span { color:var(--ember); }
+        .brand-sub { font-family:var(--font-jp);font-size:0.58rem;color:var(--stone);letter-spacing:0.2em;margin-top:2px; }
+        .brand-badge { display:inline-block;margin-top:0.5rem;padding:0.18rem 0.6rem;background:rgba(192,57,43,0.2);border:1px solid rgba(192,57,43,0.4);border-radius:50px;font-size:0.62rem;font-weight:600;letter-spacing:0.1em;color:var(--ember); }
+
+        .nav-section { padding:1rem 0; }
+        .nav-section-label { font-size:0.6rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:rgba(255,255,255,0.25);padding:0.5rem 1.4rem 0.3rem; }
+        .nav-item {
+            display:flex;align-items:center;gap:0.7rem;
+            padding:0.6rem 1.4rem;font-size:0.82rem;font-weight:400;
+            color:rgba(255,255,255,0.5);text-decoration:none;
+            transition:all 0.2s;border-left:2px solid transparent;
+        }
+        .nav-item:hover { color:var(--cream);background:rgba(255,255,255,0.04); }
+        .nav-item.active { color:var(--cream);background:rgba(192,57,43,0.12);border-left-color:var(--ember); }
+        .nav-item i { width:16px;text-align:center;font-size:0.82rem; }
+        .nav-badge { margin-left:auto;background:var(--ember);color:white;width:18px;height:18px;border-radius:50%;font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center; }
+
+        .sidebar-footer { margin-top:auto;padding:1rem 1.4rem;border-top:1px solid rgba(255,255,255,0.08); }
+        .sidebar-footer a { display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;color:rgba(255,255,255,0.4);text-decoration:none;transition:color 0.2s; }
+        .sidebar-footer a:hover { color:rgba(255,255,255,0.7); }
+
+        /* MAIN */
+        .main { margin-left:var(--sidebar); flex:1; min-width:0; }
+
+        /* TOP BAR */
+        .topbar {
+            background:var(--white);border-bottom:1px solid var(--sand);
+            padding:0 2rem;height:60px;display:flex;align-items:center;
+            justify-content:space-between;position:sticky;top:0;z-index:100;
+        }
+        .topbar-title { font-family:var(--font-display);font-size:1.3rem;font-weight:600;color:var(--ink); }
+        .topbar-right { display:flex;align-items:center;gap:1rem;font-size:0.8rem;color:var(--ash); }
+        .topbar-right i { color:var(--stone); }
+
+        /* CONTENT */
+        .content { padding:2rem; }
+
+        /* FLASH MESSAGE */
+        .flash {
+            background:#f0faf4;border:1px solid #b7e8cc;border-left:3px solid #2ecc71;
+            border-radius:8px;padding:0.85rem 1.2rem;margin-bottom:1.5rem;
+            font-size:0.85rem;color:#1a5c35;display:flex;align-items:center;gap:0.6rem;
+            animation:fadeUp 0.3s ease;
+        }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+
+        /* STATS ROW */
+        .stats-row { display:grid;grid-template-columns:repeat(6,1fr);gap:0.75rem;margin-bottom:1.5rem; }
+        .stat-card {
+            background:var(--white);border:1px solid var(--sand);border-radius:10px;
+            padding:0.85rem 1rem;cursor:pointer;transition:all 0.2s;text-decoration:none;display:block;
+        }
+        .stat-card:hover { border-color:var(--stone);transform:translateY(-1px); }
+        .stat-card.active-filter { border-color:var(--ember);background:rgba(192,57,43,0.04); }
+        .stat-num { font-family:var(--font-display);font-size:1.6rem;font-weight:600;line-height:1; }
+        .stat-label { font-size:0.68rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;margin-top:0.25rem; }
+        .stat-all   .stat-num { color:var(--ink); }      .stat-all   .stat-label { color:var(--ash); }
+        .stat-pend  .stat-num { color:#8a6020; }          .stat-pend  .stat-label { color:#8a6020; }
+        .stat-conf  .stat-num { color:#1565c0; }          .stat-conf  .stat-label { color:#1565c0; }
+        .stat-prep  .stat-num { color:#e65100; }          .stat-prep  .stat-label { color:#e65100; }
+        .stat-deliv .stat-num { color:#6a1b9a; }          .stat-deliv .stat-label { color:#6a1b9a; }
+        .stat-done  .stat-num { color:#1a7a45; }          .stat-done  .stat-label { color:#1a7a45; }
+
+        /* TABLE CARD */
+        .table-card { background:var(--white);border:1px solid var(--sand);border-radius:14px;overflow:hidden; }
+        .table-head-bar {
+            display:flex;align-items:center;justify-content:space-between;
+            padding:1rem 1.4rem;border-bottom:1px solid var(--sand);
+        }
+        .table-head-title { font-size:0.72rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink);display:flex;align-items:center;gap:0.5rem; }
+        .table-head-title i { color:var(--ember); }
+        .table-count { font-size:0.78rem;color:var(--ash); }
+
+        table { width:100%;border-collapse:collapse; }
+        thead tr { background:var(--linen); }
+        thead th {
+            padding:0.7rem 1rem;text-align:left;
+            font-size:0.67rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;
+            color:var(--ash);border-bottom:1px solid var(--sand);white-space:nowrap;
+        }
+        tbody tr { border-bottom:1px solid var(--linen);transition:background 0.15s; }
+        tbody tr:last-child { border-bottom:none; }
+        tbody tr:hover { background:rgba(250,246,239,0.6); }
+        td { padding:0.85rem 1rem;font-size:0.83rem;color:var(--ink);vertical-align:middle; }
+
+        .order-num-cell { font-weight:600;font-size:0.8rem;color:var(--ember);white-space:nowrap; }
+        .customer-name { font-weight:500; }
+        .customer-phone { font-size:0.75rem;color:var(--ash); }
+        .date-cell { font-size:0.78rem;color:var(--ash);white-space:nowrap; }
+        .items-count { display:inline-flex;align-items:center;justify-content:center;
+            width:24px;height:24px;background:var(--linen);border:1px solid var(--sand);
+            border-radius:50%;font-size:0.72rem;font-weight:600;color:var(--bark); }
+        .total-cell { font-family:var(--font-display);font-size:1rem;font-weight:600;color:var(--ink);white-space:nowrap; }
+
+        /* STATUS BADGE */
+        .s-badge {
+            display:inline-flex;align-items:center;gap:0.3rem;
+            padding:0.22rem 0.7rem;border-radius:50px;
+            font-size:0.68rem;font-weight:500;white-space:nowrap;
+        }
+        .s-badge::before { content:'';width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0.6; }
+        .s-PENDING          { background:#fff8e1;color:#8a6020;border:1px solid #f0d896; }
+        .s-CONFIRMED        { background:#e3f2fd;color:#1565c0;border:1px solid #90caf9; }
+        .s-PREPARING        { background:#fff3e0;color:#e65100;border:1px solid #ffcc80; }
+        .s-OUT_FOR_DELIVERY { background:#f3e5f5;color:#6a1b9a;border:1px solid #ce93d8; }
+        .s-DELIVERED        { background:#f0faf4;color:#1a7a45;border:1px solid #b7e8cc; }
+        .s-CANCELLED        { background:#fef2f2;color:#9b2c2c;border:1px solid #fed7d7; }
+
+        /* STATUS FORM */
+        .status-form { display:flex;align-items:center;gap:0.5rem; }
+        .status-select {
+            padding:0.3rem 0.6rem;border:1.5px solid var(--sand);border-radius:6px;
+            font-family:var(--font-body);font-size:0.78rem;color:var(--ink);
+            background:var(--white);cursor:pointer;
+            transition:border-color 0.2s;outline:none;appearance:none;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238C7B6E' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat:no-repeat;background-position:right 8px center;
+            padding-right:26px;
+        }
+        .status-select:focus { border-color:var(--ember); }
+        .btn-update {
+            padding:0.3rem 0.75rem;background:var(--ember);color:white;
+            border:none;border-radius:6px;font-family:var(--font-body);
+            font-size:0.75rem;font-weight:500;cursor:pointer;
+            transition:background 0.2s;white-space:nowrap;
+            display:flex;align-items:center;gap:0.3rem;
+        }
+        .btn-update:hover { background:var(--rust); }
+
+        .btn-detail {
+            display:inline-flex;align-items:center;gap:0.3rem;
+            padding:0.3rem 0.7rem;border:1.5px solid var(--sand);
+            border-radius:6px;font-size:0.73rem;color:var(--ink);
+            text-decoration:none;transition:all 0.2s;white-space:nowrap;
+        }
+        .btn-detail:hover { border-color:var(--ink);color:var(--ink); }
+
+        /* EMPTY */
+        .empty-row td { text-align:center;padding:3rem;color:var(--ash); }
+        .empty-row i { font-size:2rem;display:block;margin-bottom:0.5rem;color:var(--stone); }
+
+        /* MODAL */
+        .modal-overlay {
+            display:none;position:fixed;inset:0;background:rgba(28,24,20,0.5);
+            z-index:500;align-items:center;justify-content:center;
+            backdrop-filter:blur(4px);
+        }
+        .modal-overlay.open { display:flex; }
+        .modal {
+            background:var(--white);border-radius:16px;
+            width:100%;max-width:440px;margin:1rem;overflow:hidden;
+            animation:modalIn 0.25s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        @keyframes modalIn { from{opacity:0;transform:scale(0.92)} to{opacity:1;transform:scale(1)} }
+        .modal-head {
+            padding:1.2rem 1.4rem;border-bottom:1px solid var(--sand);
+            display:flex;align-items:center;justify-content:space-between;
+        }
+        .modal-title { font-family:var(--font-display);font-size:1.2rem;font-weight:600;color:var(--ink); }
+        .modal-close { background:none;border:none;font-size:1rem;color:var(--ash);cursor:pointer;padding:0.25rem;transition:color 0.2s; }
+        .modal-close:hover { color:var(--ink); }
+        .modal-body { padding:1.4rem; }
+        .modal-order-num { font-size:0.78rem;color:var(--ash);margin-bottom:1rem; }
+        .modal-order-num strong { color:var(--ember); }
+
+        .step-list { display:flex;flex-direction:column;gap:0.5rem; }
+        .step-btn {
+            display:flex;align-items:center;gap:0.85rem;
+            padding:0.85rem 1rem;border-radius:10px;
+            border:1.5px solid var(--sand);background:transparent;
+            cursor:pointer;font-family:var(--font-body);text-align:left;
+            transition:all 0.2s;width:100%;
+        }
+        .step-btn:hover { border-color:var(--stone);background:var(--linen); }
+        .step-btn.current { border-color:var(--ember);background:rgba(192,57,43,0.05); }
+        .step-btn.done { opacity:0.45;cursor:default; }
+        .step-icon {
+            width:36px;height:36px;border-radius:50%;flex-shrink:0;
+            display:flex;align-items:center;justify-content:center;font-size:0.85rem;
+        }
+        .step-info strong { display:block;font-size:0.85rem;font-weight:500;color:var(--ink); }
+        .step-info small { font-size:0.73rem;color:var(--ash); }
+        .step-tag { margin-left:auto;font-size:0.65rem;font-weight:600;letter-spacing:0.06em;padding:0.2rem 0.5rem;border-radius:50px; }
+
+        @media(max-width:900px) {
+            .sidebar { display:none; }
+            .main { margin-left:0; }
+            .stats-row { grid-template-columns:repeat(3,1fr); }
+        }
+        @media(max-width:600px) {
+            .content { padding:1rem; }
+            .stats-row { grid-template-columns:repeat(2,1fr); }
+            td:nth-child(4), th:nth-child(4) { display:none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-main"><span>4</span>P's Pizza</div>
+        <div class="brand-sub">管理パネル</div>
+        <span class="brand-badge">ADMIN</span>
+    </div>
+    <nav class="nav-section">
+        <div class="nav-section-label">Tổng quan</div>
+        <a class="nav-item" th:href="@{/admin}">
+            <i class="fas fa-chart-pie"></i> Dashboard
+        </a>
+    </nav>
+    <nav class="nav-section">
+        <div class="nav-section-label">Quản lý</div>
+        <a class="nav-item active" th:href="@{/admin/orders}">
+            <i class="fas fa-receipt"></i> Đơn hàng
+        </a>
+        <a class="nav-item" th:href="@{/admin/pizzas}">
+            <i class="fas fa-pizza-slice"></i> Pizza
+        </a>
+    </nav>
+    <nav class="nav-section">
+        <div class="nav-section-label">Hệ thống</div>
+        <a class="nav-item" th:href="@{/}">
+            <i class="fas fa-store"></i> Xem cửa hàng
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" style="background:none;border:none;cursor:pointer;width:100%;padding:0;font-family:var(--font-body)">
+                <a style="display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;color:rgba(255,255,255,0.4);text-decoration:none;">
+                    <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                </a>
+            </button>
+        </form>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <span class="topbar-title">Quản lý đơn hàng</span>
+        <div class="topbar-right">
+            <i class="fas fa-user-shield"></i>
+            <span sec:authentication="name">Admin</span>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- FLASH -->
+        <div class="flash" th:if="${message}">
+            <i class="fas fa-check-circle"></i>
+            <span th:text="${message}"></span>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-row">
+            <a class="stat-card stat-all" th:href="@{/admin/orders}"
+               th:classappend="${selectedStatus == null ? ' active-filter' : ''}">
+                <div class="stat-num" th:text="${#lists.size(orders)}">0</div>
+                <div class="stat-label">Tất cả</div>
+            </a>
+            <a class="stat-card stat-pend" th:href="@{/admin/orders(status='PENDING')}"
+               th:classappend="${selectedStatus?.name() == 'PENDING' ? ' active-filter' : ''}">
+                <div class="stat-num" th:text="${#lists.size(orders.?[status.name() == 'PENDING'])}">0</div>
+                <div class="stat-label">Chờ xác nhận</div>
+            </a>
+            <a class="stat-card stat-conf" th:href="@{/admin/orders(status='CONFIRMED')}"
+               th:classappend="${selectedStatus?.name() == 'CONFIRMED' ? ' active-filter' : ''}">
+                <div class="stat-num" th:text="${#lists.size(orders.?[status.name() == 'CONFIRMED'])}">0</div>
+                <div class="stat-label">Đã xác nhận</div>
+            </a>
+            <a class="stat-card stat-prep" th:href="@{/admin/orders(status='PREPARING')}"
+               th:classappend="${selectedStatus?.name() == 'PREPARING' ? ' active-filter' : ''}">
+                <div class="stat-num" th:text="${#lists.size(orders.?[status.name() == 'PREPARING'])}">0</div>
+                <div class="stat-label">Đang làm</div>
+            </a>
+            <a class="stat-card stat-deliv" th:href="@{/admin/orders(status='OUT_FOR_DELIVERY')}"
+               th:classappend="${selectedStatus?.name() == 'OUT_FOR_DELIVERY' ? ' active-filter' : ''}">
+                <div class="stat-num" th:text="${#lists.size(orders.?[status.name() == 'OUT_FOR_DELIVERY'])}">0</div>
+                <div class="stat-label">Đang giao</div>
+            </a>
+            <a class="stat-card stat-done" th:href="@{/admin/orders(status='DELIVERED')}"
+               th:classappend="${selectedStatus?.name() == 'DELIVERED' ? ' active-filter' : ''}">
+                <div class="stat-num" th:text="${#lists.size(orders.?[status.name() == 'DELIVERED'])}">0</div>
+                <div class="stat-label">Đã giao</div>
+            </a>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-card">
+            <div class="table-head-bar">
+                <span class="table-head-title">
+                    <i class="fas fa-list"></i>
+                    Danh sách đơn hàng
+                </span>
+                <span class="table-count"
+                      th:text="${#lists.size(orders)} + ' đơn'">0 đơn</span>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Món</th>
+                    <th>Tổng tiền</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- EMPTY -->
+                <tr class="empty-row" th:if="${#lists.isEmpty(orders)}">
+                    <td colspan="8">
+                        <i class="fas fa-inbox"></i>
+                        Không có đơn hàng nào
+                    </td>
+                </tr>
+
+                <!-- ROWS -->
+                <tr th:each="order : ${orders}">
+                    <td class="order-num-cell" th:text="${order.orderNumber}"></td>
+                    <td>
+                        <div class="customer-name" th:text="${order.customerName}"></div>
+                        <div class="customer-phone" th:text="${order.customerPhone}"></div>
+                    </td>
+                    <td>
+                        <span class="items-count" th:text="${#lists.size(order.items)}">0</span>
+                    </td>
+                    <td class="total-cell"
+                        th:text="${#numbers.formatDecimal(order.total, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                    <td class="date-cell"
+                        th:text="${#temporals.format(order.createdAt, 'HH:mm dd/MM')}"></td>
+                    <td>
+                            <span class="s-badge"
+                                  th:classappend="'s-' + ${order.status.name()}"
+                                  th:text="${order.status.name() == 'PENDING'          ? 'Chờ xác nhận'  :
+                                             order.status.name() == 'CONFIRMED'        ? 'Đã xác nhận'   :
+                                             order.status.name() == 'PREPARING'        ? 'Đang làm'      :
+                                             order.status.name() == 'OUT_FOR_DELIVERY' ? 'Đang giao'     :
+                                             order.status.name() == 'DELIVERED'        ? 'Đã giao'       : 'Đã hủy'}">
+                            </span>
+                    </td>
+                    <td>
+                        <!-- Quick status form -->
+                        <form th:action="@{/admin/orders/{id}/status(id=${order.id})}"
+                              method="post" class="status-form"
+                              th:if="${order.status.name() != 'DELIVERED' && order.status.name() != 'CANCELLED'}">
+                            <select name="status" class="status-select">
+                                <option value="PENDING"          th:selected="${order.status.name() == 'PENDING'}">Chờ xác nhận</option>
+                                <option value="CONFIRMED"        th:selected="${order.status.name() == 'CONFIRMED'}">Đã xác nhận</option>
+                                <option value="PREPARING"        th:selected="${order.status.name() == 'PREPARING'}">Đang làm</option>
+                                <option value="OUT_FOR_DELIVERY" th:selected="${order.status.name() == 'OUT_FOR_DELIVERY'}">Đang giao</option>
+                                <option value="DELIVERED">Đã giao</option>
+                                <option value="CANCELLED">Hủy đơn</option>
+                            </select>
+                            <button type="submit" class="btn-update">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        </form>
+                        <!-- Đã hoàn thành / hủy -->
+                        <span th:unless="${order.status.name() != 'DELIVERED' && order.status.name() != 'CANCELLED'}"
+                              style="font-size:0.75rem;color:var(--stone);">—</span>
+                    </td>
+                    <td>
+                        <!-- Nút mở modal cập nhật nhanh theo bước -->
+                        <button class="btn-detail"
+                                th:if="${order.status.name() != 'DELIVERED' && order.status.name() != 'CANCELLED'}"
+                                th:onclick="|openModal('${order.id}', '${order.orderNumber}', '${order.status.name()}')|">
+                            <i class="fas fa-forward"></i> Tiếp theo
+                        </button>
+                        <a class="btn-detail" th:href="@{/order/confirmation/{n}(n=${order.orderNumber})}">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: CẬP NHẬT NHANH THEO BƯỚC -->
+<div class="modal-overlay" id="statusModal">
+    <div class="modal">
+        <div class="modal-head">
+            <span class="modal-title">Cập nhật trạng thái</span>
+            <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-order-num">Đơn hàng: <strong id="modal-order-num"></strong></p>
+            <div class="step-list" id="step-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const STEPS = [
+        { key:'PENDING',          label:'Chờ xác nhận',  desc:'Đơn vừa được đặt',          icon:'fa-clock',            bg:'#fff8e1', color:'#8a6020' },
+        { key:'CONFIRMED',        label:'Đã xác nhận',   desc:'Đã xác nhận với khách',      icon:'fa-clipboard-check',  bg:'#e3f2fd', color:'#1565c0' },
+        { key:'PREPARING',        label:'Đang chuẩn bị', desc:'Bếp đang làm pizza',         icon:'fa-fire',             bg:'#fff3e0', color:'#e65100' },
+        { key:'OUT_FOR_DELIVERY', label:'Đang giao',     desc:'Shipper đang trên đường',    icon:'fa-motorcycle',       bg:'#f3e5f5', color:'#6a1b9a' },
+        { key:'DELIVERED',        label:'Đã giao',       desc:'Khách đã nhận hàng',         icon:'fa-house',            bg:'#f0faf4', color:'#1a7a45' },
+    ];
+
+    let currentOrderId = null;
+
+    function openModal(id, orderNum, currentStatus) {
+        currentOrderId = id;
+        document.getElementById('modal-order-num').textContent = orderNum;
+
+        const currentIdx = STEPS.findIndex(s => s.key === currentStatus);
+        const list = document.getElementById('step-list');
+        list.innerHTML = '';
+
+        STEPS.forEach((step, idx) => {
+            const isCurrent = idx === currentIdx;
+            const isDone    = idx < currentIdx;
+            const isNext    = idx === currentIdx + 1;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'step-btn' + (isCurrent ? ' current' : '') + (isDone ? ' done' : '');
+
+            let tagHtml = '';
+            if (isCurrent) tagHtml = `<span class="step-tag" style="background:${step.bg};color:${step.color};border:1px solid ${step.color}40">Hiện tại</span>`;
+            else if (isNext) tagHtml = `<span class="step-tag" style="background:#f0faf4;color:#1a7a45;border:1px solid #b7e8cc">Tiếp theo</span>`;
+            else if (isDone) tagHtml = `<span class="step-tag" style="background:var(--linen);color:var(--ash)">Đã qua</span>`;
+
+            btn.innerHTML = `
+            <div class="step-icon" style="background:${step.bg}">
+                <i class="fas ${step.icon}" style="color:${step.color}"></i>
+            </div>
+            <div class="step-info">
+                <strong>${step.label}</strong>
+                <small>${step.desc}</small>
+            </div>
+            ${tagHtml}
+        `;
+
+            if (!isDone && !isCurrent) {
+                btn.onclick = () => submitStatus(id, step.key);
+            } else {
+                btn.disabled = isDone;
+            }
+
+            list.appendChild(btn);
+        });
+
+        // Thêm nút hủy
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'step-btn';
+        cancelBtn.style.borderColor = '#fed7d7';
+        cancelBtn.innerHTML = `
+        <div class="step-icon" style="background:#fef2f2">
+            <i class="fas fa-ban" style="color:#9b2c2c"></i>
+        </div>
+        <div class="step-info">
+            <strong style="color:#9b2c2c">Hủy đơn hàng</strong>
+            <small>Không thể hoàn tác</small>
+        </div>
+    `;
+        cancelBtn.onclick = () => {
+            if (confirm('Bạn có chắc muốn hủy đơn hàng này?')) submitStatus(id, 'CANCELLED');
+        };
+        list.appendChild(cancelBtn);
+
+        document.getElementById('statusModal').classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('statusModal').classList.remove('open');
+    }
+
+    function submitStatus(orderId, status) {
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = `/admin/orders/${orderId}/status`;
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'status'; input.value = status;
+        form.appendChild(input);
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    document.getElementById('statusModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+</script>
+
+</body>
+</html>

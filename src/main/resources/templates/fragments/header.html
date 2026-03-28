@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Fragment: Header</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root{--ink:#1C1814;--ember:#C0392B;--cream:#FAF6EF;--linen:#F2EBE0;--sand:#E8DDD0;--stone:#C8BAA8;--ash:#8C7B6E;--white:#FFFDFB;--font-display:'Cormorant Garamond',serif;--font-body:'Jost',sans-serif;--font-jp:'Noto Serif JP',serif;--nav-h:72px;}
+    .site-nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--nav-h);background:rgba(250,246,239,0.94);backdrop-filter:blur(16px) saturate(180%);border-bottom:1px solid rgba(200,186,168,0.4);display:flex;align-items:center;}
+    .nav-inner{max-width:1320px;width:100%;margin:0 auto;padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between;}
+    .nav-brand{text-decoration:none;display:flex;flex-direction:column;}
+    .nav-brand-main{font-family:var(--font-display);font-size:1.7rem;font-weight:600;color:var(--ink);letter-spacing:0.04em;line-height:1;}
+    .nav-brand-main span{color:var(--ember);}
+    .nav-brand-sub{font-family:var(--font-jp);font-size:0.6rem;color:var(--ash);letter-spacing:0.2em;margin-top:2px;}
+    .nav-links{display:flex;list-style:none;gap:0.25rem;}
+    .nav-links a{font-size:0.8rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);text-decoration:none;padding:0.4rem 0.85rem;transition:color 0.2s;}
+    .nav-links a:hover,.nav-links a.active{color:var(--ink);}
+    .nav-right{display:flex;align-items:center;gap:0.75rem;}
+    .cart-pill{display:flex;align-items:center;gap:0.45rem;background:var(--ink);color:var(--cream);text-decoration:none;padding:0.48rem 1.1rem;border-radius:50px;font-size:0.78rem;font-weight:500;letter-spacing:0.06em;transition:background 0.2s;}
+    .cart-pill:hover{background:var(--ember);color:white;}
+    .cart-num{background:var(--ember);color:white;width:17px;height:17px;border-radius:50%;font-size:0.62rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
+    .cart-pill:hover .cart-num{background:rgba(255,255,255,0.3);}
+    .btn-nav-outline{background:transparent;border:1px solid var(--stone);color:var(--ink);padding:0.42rem 1rem;border-radius:50px;font-size:0.78rem;font-weight:500;text-decoration:none;transition:all 0.2s;font-family:var(--font-body);}
+    .btn-nav-outline:hover{border-color:var(--ink);}
+    .btn-nav-fill{background:var(--ember);color:white;border:none;padding:0.45rem 1.1rem;border-radius:50px;font-size:0.78rem;font-weight:500;text-decoration:none;transition:background 0.2s;font-family:var(--font-body);}
+    .btn-nav-fill:hover{background:#B5432A;color:white;}
+    .nav-user{position:relative;cursor:pointer;}
+    .nav-user-btn{display:flex;align-items:center;gap:0.5rem;background:var(--linen);border:1px solid var(--sand);padding:0.4rem 0.9rem;border-radius:50px;font-size:0.78rem;font-weight:500;color:var(--ink);cursor:pointer;transition:all 0.2s;font-family:var(--font-body);}
+    .nav-user-btn:hover{background:var(--sand);}
+    .nav-user-btn .avatar{width:22px;height:22px;background:var(--ember);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:0.65rem;font-weight:700;}
+    .nav-dropdown{position:absolute;top:calc(100% + 10px);right:0;background:var(--white);border:1px solid var(--sand);border-radius:12px;min-width:200px;box-shadow:0 12px 40px rgba(28,24,20,0.12);padding:0.5rem 0;opacity:0;visibility:hidden;transform:translateY(-6px);transition:all 0.22s;}
+    .nav-user:hover .nav-dropdown{opacity:1;visibility:visible;transform:translateY(0);}
+    .dropdown-header{padding:0.75rem 1.2rem 0.5rem;border-bottom:1px solid var(--linen);margin-bottom:0.3rem;}
+    .dropdown-name{font-size:0.88rem;font-weight:600;color:var(--ink);}
+    .dropdown-item{display:flex;align-items:center;gap:0.6rem;padding:0.55rem 1.2rem;font-size:0.83rem;color:var(--ink);text-decoration:none;transition:background 0.15s;}
+    .dropdown-item:hover{background:var(--linen);}
+    .dropdown-item i{width:14px;color:var(--ash);font-size:0.8rem;}
+    .dropdown-divider{height:1px;background:var(--linen);margin:0.3rem 0;}
+    .dropdown-logout{color:#C0392B!important;width:100%;background:none;border:none;cursor:pointer;text-align:left;font-family:var(--font-body);font-size:0.83rem;}
+    .dropdown-logout:hover{background:#fff1f0!important;}
+    .dropdown-logout i{color:#C0392B!important;}
+    @media(max-width:768px){.nav-links{display:none;}.nav-inner{padding:0 1.25rem;}}
+  </style>
+</head>
+<body>
+
+<nav class="site-nav" th:fragment="header">
+  <div class="nav-inner">
+    <a class="nav-brand" th:href="@{/}">
+      <div class="nav-brand-main"><span>4</span>P's Pizza</div>
+      <div class="nav-brand-sub">ピザ · Pizza Autentica</div>
+    </a>
+
+    <ul class="nav-links">
+      <li><a th:href="@{/}">Home</a></li>
+      <li><a th:href="@{/menu}">Menu</a></li>
+      <li><a th:href="@{/about}">About</a></li>
+      <li><a th:href="@{/contact}">Contact</a></li>
+    </ul>
+
+    <div class="nav-right">
+      <a class="cart-pill" th:href="@{/cart}">
+        <i class="fas fa-shopping-bag" style="font-size:0.85rem"></i>
+        <span class="cart-num" id="cart-count">0</span>
+      </a>
+
+      <!-- Guest -->
+      <a class="btn-nav-outline" th:href="@{/login}" sec:authorize="!isAuthenticated()">Sign in</a>
+      <a class="btn-nav-fill"    th:href="@{/register}" sec:authorize="!isAuthenticated()">Register</a>
+
+      <!-- Authenticated user dropdown -->
+      <div class="nav-user" sec:authorize="isAuthenticated()">
+        <div class="nav-user-btn">
+          <div class="avatar"><i class="fas fa-user" style="font-size:0.7rem"></i></div>
+          <span sec:authentication="name">User</span>
+          <i class="fas fa-chevron-down" style="font-size:0.6rem;color:var(--ash)"></i>
+        </div>
+        <div class="nav-dropdown">
+          <div class="dropdown-header">
+            <div class="dropdown-name" sec:authentication="name">Username</div>
+          </div>
+          <a class="dropdown-item" th:href="@{/order/history}">
+            <i class="fas fa-receipt"></i> My Orders
+          </a>
+          <a class="dropdown-item" th:href="@{/profile}">
+            <i class="fas fa-user-edit"></i> Edit Profile
+          </a>
+          <div class="dropdown-divider" sec:authorize="hasRole('ADMIN')"></div>
+          <a class="dropdown-item" th:href="@{/admin}"
+             sec:authorize="hasRole('ADMIN')"
+             style="color:#B5432A">
+            <i class="fas fa-shield-alt" style="color:#B5432A"></i> Admin Panel
+          </a>
+          <div class="dropdown-divider"></div>
+          <form th:action="@{/logout}" method="post" style="margin:0">
+            <button type="submit" class="dropdown-item dropdown-logout">
+              <i class="fas fa-sign-out-alt"></i> Sign Out
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</nav>
+
+<script>
+  fetch('/cart/count')
+    .then(r=>r.text())
+    .then(c=>{const el=document.getElementById('cart-count');if(el)el.textContent=c;})
+    .catch(()=>{});
+</script>
+
+</body>
+</html>

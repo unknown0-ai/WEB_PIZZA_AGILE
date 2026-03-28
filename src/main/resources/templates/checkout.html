@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout — 4P's Pizza</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <style>
+        :root {
+            --ink:#1C1814; --bark:#2E261E; --ember:#C0392B;
+            --rust:#D4502A; --cream:#FAF6EF; --linen:#F2EBE0;
+            --sand:#E8DDD0; --stone:#C8BAA8; --ash:#8C7B6E; --white:#FFFDFB;
+            --font-display:'Cormorant Garamond',serif;
+            --font-body:'Jost',sans-serif;
+            --font-jp:'Noto Serif JP',serif;
+            --nav-h:72px;
+        }
+        *, *::before, *::after { box-sizing:border-box;margin:0;padding:0; }
+        body { font-family:var(--font-body);background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased; }
+
+        /* NAV */
+        .site-nav { position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--nav-h);background:rgba(250,246,239,0.94);backdrop-filter:blur(16px) saturate(180%);border-bottom:1px solid rgba(200,186,168,0.4);display:flex;align-items:center; }
+        .nav-inner { max-width:1320px;width:100%;margin:0 auto;padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between; }
+        .nav-brand { text-decoration:none;display:flex;flex-direction:column; }
+        .nav-brand-main { font-family:var(--font-display);font-size:1.7rem;font-weight:600;color:var(--ink);letter-spacing:0.04em;line-height:1; }
+        .nav-brand-main span { color:var(--ember); }
+        .nav-brand-sub { font-family:var(--font-jp);font-size:0.6rem;color:var(--ash);letter-spacing:0.2em;margin-top:2px; }
+        .nav-links { display:flex;list-style:none;gap:0.25rem; }
+        .nav-links a { font-size:0.8rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);text-decoration:none;padding:0.4rem 0.85rem;transition:color 0.2s; }
+        .nav-links a:hover { color:var(--ink); }
+        .nav-back { display:flex;align-items:center;gap:0.4rem;text-decoration:none;font-size:0.78rem;color:var(--ash);transition:color 0.2s; }
+        .nav-back:hover { color:var(--ink); }
+
+        /* PAGE HEADER */
+        .page-header { background:var(--ink);padding:calc(var(--nav-h)+2.5rem) 0 2.5rem;position:relative;overflow:hidden; }
+        .page-header::before { content:'Checkout';position:absolute;bottom:-1rem;right:3%;font-family:var(--font-jp);font-size:9rem;font-weight:400;color:rgba(250,246,239,0.04);line-height:1;pointer-events:none;letter-spacing:-0.02em; }
+        .ph-inner { max-width:1320px;margin:0 auto;padding:0 2.5rem; }
+        .ph-label { font-family:var(--font-jp);font-size:0.68rem;letter-spacing:0.3em;color:var(--stone);margin-bottom:0.5rem; }
+        .ph-title { font-family:var(--font-display);font-size:clamp(2.2rem,4.5vw,3.5rem);font-weight:300;color:var(--cream); }
+        .ph-title em { font-style:italic;color:var(--ember); }
+
+        /* STEPS */
+        .steps-bar { background:var(--bark);padding:1rem 0; }
+        .steps-inner { max-width:1320px;margin:0 auto;padding:0 2.5rem;display:flex;align-items:center;gap:0; }
+        .step { display:flex;align-items:center;gap:0.6rem;font-size:0.75rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--ash);padding:0 1.5rem 0 0; }
+        .step:first-child { padding-left:0; }
+        .step-num { width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700; }
+        .step.done .step-num { background:var(--stone);color:var(--bark); }
+        .step.active .step-num { background:var(--ember);color:white; }
+        .step.active { color:var(--cream); }
+        .step-arrow { color:var(--ash);font-size:0.7rem;margin-right:1.5rem;opacity:0.5; }
+
+        /* LAYOUT */
+        .checkout-layout { max-width:1320px;margin:3rem auto;padding:0 2.5rem;display:grid;grid-template-columns:1fr 380px;gap:2.5rem;align-items:start; }
+
+        /* FORM SECTIONS */
+        .form-section { background:var(--white);border:1px solid var(--sand);border-radius:12px;margin-bottom:1.25rem;overflow:hidden; }
+        .form-section-head { padding:1.1rem 1.5rem;border-bottom:1px solid var(--sand);display:flex;align-items:center;gap:0.75rem; }
+        .form-section-icon { width:32px;height:32px;background:rgba(192,57,43,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--ember);flex-shrink:0; }
+        .form-section-title { font-size:0.88rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink); }
+        .form-section-body { padding:1.5rem; }
+
+        /* FIELDS */
+        .fields-grid { display:grid;grid-template-columns:1fr 1fr;gap:1rem; }
+        .fields-grid .full { grid-column:1/-1; }
+        .field { display:flex;flex-direction:column;gap:0.4rem; }
+        .field label { font-size:0.7rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash); }
+        .field label span { color:var(--ember); }
+        .field input, .field textarea {
+            background:var(--linen);border:1.5px solid transparent;border-radius:6px;
+            padding:0.75rem 1rem;font-family:var(--font-body);font-size:0.9rem;
+            color:var(--ink);transition:border-color 0.2s,background 0.2s;width:100%;
+        }
+        .field input:focus, .field textarea:focus { outline:none;border-color:var(--ember);background:var(--white); }
+        .field input.is-invalid, .field textarea.is-invalid { border-color:var(--ember);background:#fff8f7; }
+        .field-error { font-size:0.74rem;color:var(--ember);margin-top:0.15rem;display:flex;align-items:center;gap:0.3rem; }
+
+        /* PAYMENT CARDS */
+        .payment-grid { display:flex;flex-direction:column;gap:0.75rem; }
+        .pay-option { border:1.5px solid var(--sand);border-radius:10px;padding:1rem 1.25rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:1rem; }
+        .pay-option:has(input:checked) { border-color:var(--ember);background:rgba(192,57,43,0.03); }
+        .pay-option:hover { border-color:var(--stone); }
+        .pay-option input[type="radio"] { accent-color:var(--ember);width:16px;height:16px;flex-shrink:0;cursor:pointer; }
+        .pay-icon-wrap { width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0; }
+        .pay-icon-cod { background:#f0faf4; }
+        .pay-icon-card { background:#eef4ff; }
+        .pay-icon-bank { background:#fff8ee; }
+        .pay-label { font-size:0.9rem;font-weight:500;color:var(--ink); }
+        .pay-sub { font-size:0.76rem;color:var(--ash);margin-top:1px; }
+
+        /* SUMMARY */
+        .summary-card { background:var(--white);border:1px solid var(--sand);border-radius:12px;overflow:hidden;position:sticky;top:calc(var(--nav-h)+1rem); }
+        .summary-head { background:var(--ink);padding:1.2rem 1.5rem;display:flex;align-items:center;gap:0.5rem; }
+        .summary-title { font-family:var(--font-display);font-size:1.2rem;font-weight:600;color:var(--cream); }
+        .summary-body { padding:1.25rem 1.5rem; }
+        .order-items { margin-bottom:1rem; }
+        .order-item-row { display:flex;justify-content:space-between;align-items:baseline;padding:0.4rem 0;font-size:0.85rem; }
+        .oi-name { color:var(--ink);flex:1;min-width:0; }
+        .oi-meta { color:var(--ash);font-size:0.76rem;margin-left:0.3rem;white-space:nowrap; }
+        .oi-price { color:var(--ash);font-size:0.85rem;margin-left:1rem;white-space:nowrap; }
+        .sum-divider { border:none;height:1px;background:var(--sand);margin:0.75rem 0; }
+        .sum-row { display:flex;justify-content:space-between;padding:0.4rem 0;font-size:0.88rem;color:var(--ash); }
+        .sum-total { display:flex;justify-content:space-between;align-items:baseline;padding:0.6rem 0 1.25rem; }
+        .sum-total-label { font-size:0.9rem;font-weight:600;color:var(--ink); }
+        .sum-total-val { font-family:var(--font-display);font-size:1.85rem;font-weight:600;color:var(--ink); }
+        .free-tag { font-size:0.72rem;font-weight:700;color:#1a5c35;background:#f0faf4;padding:0.1rem 0.5rem;border-radius:50px; }
+        .btn-place { display:flex;align-items:center;justify-content:center;gap:0.6rem;width:100%;background:var(--ember);color:white;border:none;padding:1.05rem;border-radius:50px;font-family:var(--font-body);font-size:0.85rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;transition:all 0.22s; }
+        .btn-place:hover { background:var(--rust);transform:translateY(-2px);box-shadow:0 8px 28px rgba(192,57,43,0.3); }
+        .trust-row { display:flex;justify-content:center;gap:1.5rem;margin-top:1rem; }
+        .trust-item { display:flex;align-items:center;gap:0.3rem;font-size:0.7rem;color:var(--stone); }
+
+        /* FOOTER */
+        .site-footer { background:var(--bark);padding:2.5rem 0 1.5rem;margin-top:5rem; }
+        .footer-inner { max-width:1320px;margin:0 auto;padding:0 2.5rem;display:flex;justify-content:space-between;align-items:center; }
+        .f-brand { font-family:var(--font-display);font-size:1.5rem;font-weight:600;color:var(--cream); }
+        .f-brand span { color:var(--ember); }
+        .f-copy { font-size:0.78rem;color:var(--ash); }
+
+        @media (max-width:960px) { .checkout-layout{grid-template-columns:1fr} .summary-card{position:static} }
+        @media (max-width:640px) { .nav-links{display:none} .fields-grid{grid-template-columns:1fr} .checkout-layout{padding:0 1.25rem;margin:1.5rem auto} }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a class="nav-brand" th:href="@{/}">
+            <div class="nav-brand-main"><span>4</span>P's Pizza</div>
+            <div class="nav-brand-sub">ピザ · Pizza Autentica</div>
+        </a>
+        <ul class="nav-links">
+            <li><a th:href="@{/}">Home</a></li>
+            <li><a th:href="@{/menu}">Menu</a></li>
+        </ul>
+        <a class="nav-back" th:href="@{/cart}">
+            <i class="fas fa-arrow-left" style="font-size:0.8rem"></i> Back to Cart
+        </a>
+    </div>
+</nav>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <div class="ph-inner">
+        <div class="ph-label">チェックアウト</div>
+        <h1 class="ph-title"><em>Checkout</em></h1>
+    </div>
+</div>
+
+<!-- STEPS -->
+<div class="steps-bar">
+    <div class="steps-inner">
+        <div class="step done"><span class="step-num">✓</span> Cart</div>
+        <i class="fas fa-chevron-right step-arrow"></i>
+        <div class="step active"><span class="step-num">2</span> Delivery</div>
+        <i class="fas fa-chevron-right step-arrow"></i>
+        <div class="step"><span class="step-num">3</span> Confirm</div>
+    </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="checkout-layout">
+
+    <!-- FORM -->
+    <form th:action="@{/order/place}" method="post" th:object="${orderDTO}">
+
+        <!-- Delivery info -->
+        <div class="form-section">
+            <div class="form-section-head">
+                <div class="form-section-icon"><i class="fas fa-map-marker-alt" style="font-size:0.9rem"></i></div>
+                <span class="form-section-title">Delivery Information</span>
+            </div>
+            <div class="form-section-body">
+                <div class="fields-grid">
+                    <div class="field">
+                        <label>Full Name <span>*</span></label>
+                        <input type="text" th:field="*{customerName}"
+                               placeholder="Nguyen Van A"
+                               th:classappend="${#fields.hasErrors('customerName')} ? ' is-invalid' : ''">
+                        <span class="field-error" th:if="${#fields.hasErrors('customerName')}">
+              <i class="fas fa-exclamation-circle" style="font-size:0.7rem"></i>
+              <span th:errors="*{customerName}"></span>
+            </span>
+                    </div>
+                    <div class="field">
+                        <label>Phone Number <span>*</span></label>
+                        <input type="tel" th:field="*{customerPhone}"
+                               placeholder="0912 345 678"
+                               th:classappend="${#fields.hasErrors('customerPhone')} ? ' is-invalid' : ''">
+                        <span class="field-error" th:if="${#fields.hasErrors('customerPhone')}">
+              <i class="fas fa-exclamation-circle" style="font-size:0.7rem"></i>
+              <span th:errors="*{customerPhone}"></span>
+            </span>
+                    </div>
+                    <div class="field full">
+                        <label>Email</label>
+                        <input type="email" th:field="*{customerEmail}"
+                               placeholder="your@email.com"
+                               th:classappend="${#fields.hasErrors('customerEmail')} ? ' is-invalid' : ''">
+                        <span class="field-error" th:if="${#fields.hasErrors('customerEmail')}">
+              <i class="fas fa-exclamation-circle" style="font-size:0.7rem"></i>
+              <span th:errors="*{customerEmail}"></span>
+            </span>
+                    </div>
+                    <div class="field full">
+                        <label>Delivery Address <span>*</span></label>
+                        <textarea th:field="*{deliveryAddress}" rows="3"
+                                  placeholder="Street address, district, city…"
+                                  th:classappend="${#fields.hasErrors('deliveryAddress')} ? ' is-invalid' : ''"
+                                  style="resize:vertical"></textarea>
+                        <span class="field-error" th:if="${#fields.hasErrors('deliveryAddress')}">
+              <i class="fas fa-exclamation-circle" style="font-size:0.7rem"></i>
+              <span th:errors="*{deliveryAddress}"></span>
+            </span>
+                    </div>
+                    <div class="field full">
+                        <label>Order Notes</label>
+                        <textarea th:field="*{notes}" rows="2"
+                                  placeholder="Special instructions, allergies, preferred delivery time…"
+                                  style="resize:vertical"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment -->
+        <div class="form-section">
+            <div class="form-section-head">
+                <div class="form-section-icon"><i class="fas fa-wallet" style="font-size:0.9rem"></i></div>
+                <span class="form-section-title">Payment Method</span>
+            </div>
+            <div class="form-section-body">
+                <div class="payment-grid">
+                    <label class="pay-option">
+                        <input type="radio" name="paymentMethod" value="CASH_ON_DELIVERY" checked>
+                        <div class="pay-icon-wrap pay-icon-cod">💵</div>
+                        <div>
+                            <div class="pay-label">Cash on Delivery</div>
+                            <div class="pay-sub">Pay when your order arrives</div>
+                        </div>
+                    </label>
+                    <label class="pay-option">
+                        <input type="radio" name="paymentMethod" value="CREDIT_CARD">
+                        <div class="pay-icon-wrap pay-icon-card">💳</div>
+                        <div>
+                            <div class="pay-label">Credit / Debit Card</div>
+                            <div class="pay-sub">Visa, Mastercard, JCB</div>
+                        </div>
+                    </label>
+                    <label class="pay-option">
+                        <input type="radio" name="paymentMethod" value="BANK_TRANSFER">
+                        <div class="pay-icon-wrap pay-icon-bank">🏦</div>
+                        <div>
+                            <div class="pay-label">Bank Transfer</div>
+                            <div class="pay-sub">We'll send you account details</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit (mobile) -->
+        <button type="submit" class="btn-place" style="display:none" id="mobile-submit">
+            Place Order <i class="fas fa-check" style="font-size:0.75rem"></i>
+        </button>
+
+    </form>
+
+    <!-- SUMMARY -->
+    <div>
+        <div class="summary-card">
+            <div class="summary-head">
+                <i class="fas fa-receipt" style="font-size:0.85rem;color:var(--stone)"></i>
+                <span class="summary-title">Order Summary</span>
+            </div>
+            <div class="summary-body">
+                <div class="order-items">
+                    <div class="order-item-row" th:each="item : ${cart.items}">
+            <span class="oi-name">
+              <span th:text="${item.pizzaName}">Pizza</span>
+              <span class="oi-meta">(<span th:text="${item.size}">M</span>) ×<span th:text="${item.quantity}">1</span></span>
+            </span>
+                        <span class="oi-price" th:text="${#numbers.formatDecimal(item.totalPrice, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                    </div>
+                </div>
+                <hr class="sum-divider">
+                <div class="sum-row">
+                    <span>Subtotal</span>
+                    <span th:text="${#numbers.formatDecimal(cart.subtotal, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                </div>
+                <div class="sum-row">
+                    <span>Delivery</span>
+                    <span>
+            <span th:if="${cart.deliveryFee == 0}" class="free-tag">FREE</span>
+            <span th:unless="${cart.deliveryFee == 0}" th:text="${#numbers.formatDecimal(cart.deliveryFee, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+          </span>
+                </div>
+                <hr class="sum-divider">
+                <div class="sum-total">
+                    <span class="sum-total-label">Total</span>
+                    <span class="sum-total-val" th:text="${#numbers.formatDecimal(cart.total, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</span>
+                </div>
+
+                <button type="submit" form="checkout-form" class="btn-place" onclick="document.querySelector('form').submit()">
+                    Place Order <i class="fas fa-check" style="font-size:0.75rem"></i>
+                </button>
+                <div class="trust-row">
+                    <div class="trust-item"><i class="fas fa-lock" style="font-size:0.7rem"></i> Secure</div>
+                    <div class="trust-item"><i class="fas fa-shield-alt" style="font-size:0.7rem"></i> SSL</div>
+                    <div class="trust-item"><i class="fas fa-undo" style="font-size:0.7rem"></i> Refund policy</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer class="site-footer">
+    <div class="footer-inner">
+        <div class="f-brand"><span>4</span>P's Pizza</div>
+        <div class="f-copy">© 2024 4P's Pizza · Handcrafted with ♥</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
