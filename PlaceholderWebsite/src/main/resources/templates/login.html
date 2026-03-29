@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — 4P's Pizza</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --ink:#1C1814; --bark:#2E261E; --ember:#C0392B;
+      --rust:#D4502A; --cream:#FAF6EF; --linen:#F2EBE0;
+      --sand:#E8DDD0; --stone:#C8BAA8; --ash:#8C7B6E; --white:#FFFDFB;
+      --font-display:'Cormorant Garamond',serif;
+      --font-body:'Jost',sans-serif;
+      --font-jp:'Noto Serif JP',serif;
+    }
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    html, body { height:100%; }
+    body {
+      font-family: var(--font-body);
+      background: var(--ink);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      min-height: 100vh;
+    }
+    .panel-left {
+      flex: 0 0 48%;
+      background: var(--ink);
+      display: flex; flex-direction: column;
+      justify-content: space-between;
+      padding: 3rem;
+      position: relative; overflow: hidden;
+    }
+    .panel-left::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(200,186,168,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,186,168,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+    .panel-left::after {
+      content: '';
+      position: absolute; top: 30%; left: 30%;
+      width: 400px; height: 400px; border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(192,57,43,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .brand-wrap { position: relative; z-index: 1; }
+    .brand-name { font-family: var(--font-display); font-size: 2.2rem; font-weight: 600; color: var(--cream); letter-spacing: 0.04em; }
+    .brand-name span { color: var(--ember); }
+    .brand-jp { font-family: var(--font-jp); font-size: 0.65rem; letter-spacing: 0.25em; color: var(--ash); margin-top: 3px; }
+    .panel-center { position: relative; z-index: 1; text-align: center; }
+    .big-pizza { font-size: 10rem; display: block; animation: float 7s ease-in-out infinite; filter: drop-shadow(0 24px 48px rgba(0,0,0,0.6)); margin-bottom: 2rem; }
+    @keyframes float { 0%,100%{ transform: translateY(0) rotate(-4deg); } 50%{ transform: translateY(-18px) rotate(4deg); } }
+    .panel-tagline { font-family: var(--font-display); font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight: 300; color: var(--cream); line-height: 1.2; }
+    .panel-tagline em { font-style: italic; color: var(--ember); display: block; }
+    .panel-sub { font-size: 0.85rem; color: var(--stone); margin-top: 0.75rem; line-height: 1.7; font-weight: 300; }
+    .panel-bottom { position: relative; z-index: 1; display: flex; gap: 1.5rem; }
+    .trust-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--ash); }
+    .trust-icon { color: var(--ember); }
+    .panel-right { flex: 1; background: var(--cream); display: flex; align-items: center; justify-content: center; padding: 3rem 2.5rem; position: relative; }
+    .form-box { width: 100%; max-width: 420px; }
+    .form-header { margin-bottom: 2.2rem; }
+    .form-eyebrow { font-family: var(--font-jp); font-size: 0.65rem; letter-spacing: 0.25em; color: var(--ash); margin-bottom: 0.5rem; }
+    .form-title { font-family: var(--font-display); font-size: 2.2rem; font-weight: 600; color: var(--ink); line-height: 1.1; }
+    .form-title em { font-style: italic; color: var(--ember); }
+    .form-subtitle { font-size: 0.85rem; color: var(--ash); margin-top: 0.5rem; line-height: 1.6; }
+    .alert { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.9rem 1.1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1.5rem; border-left: 3px solid; }
+    .alert-error { background: #fff1f0; color: #8b1a1a; border-color: var(--ember); }
+    .alert-success { background: #f0faf4; color: #1a5c35; border-color: #2ecc71; }
+    .alert-icon { flex-shrink: 0; margin-top: 1px; }
+    .field { margin-bottom: 1.1rem; }
+    .field-label { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ash); margin-bottom: 0.45rem; }
+    .field-label a { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 0.78rem; color: var(--ember); text-decoration: none; transition: color 0.2s; }
+    .field-label a:hover { color: var(--rust); }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-icon { position: absolute; left: 0.9rem; color: var(--stone); font-size: 0.85rem; pointer-events: none; transition: color 0.2s; }
+    .field-input { width: 100%; background: var(--white); border: 1.5px solid var(--sand); border-radius: 8px; padding: 0.8rem 1rem 0.8rem 2.6rem; font-family: var(--font-body); font-size: 0.9rem; color: var(--ink); transition: border-color 0.2s, box-shadow 0.2s; }
+    .field-input:focus { outline: none; border-color: var(--ember); box-shadow: 0 0 0 3px rgba(192,57,43,0.1); }
+    .input-wrap:focus-within .input-icon { color: var(--ember); }
+    .toggle-pw { position: absolute; right: 0.9rem; background: none; border: none; cursor: pointer; color: var(--stone); font-size: 0.85rem; padding: 0.25rem; transition: color 0.2s; }
+    .toggle-pw:hover { color: var(--ink); }
+    .field-input.with-toggle { padding-right: 2.6rem; }
+    .divider { display: flex; align-items: center; gap: 0.75rem; margin: 1.5rem 0; font-size: 0.75rem; color: var(--stone); }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--sand); }
+    .btn-submit { width: 100%; background: var(--ember); color: white; border: none; padding: 0.95rem; border-radius: 50px; font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: all 0.22s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
+    .btn-submit:hover { background: var(--rust); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(192,57,43,0.3); }
+    .form-footer { text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--ash); }
+    .form-footer a { color: var(--ember); font-weight: 500; text-decoration: none; transition: color 0.2s; }
+    .form-footer a:hover { color: var(--rust); }
+    .divider-line { display:flex;align-items:center;gap:0.75rem;margin:1.2rem 0;font-size:0.75rem;color:var(--stone); }
+    .divider-line::before,.divider-line::after { content:'';flex:1;height:1px;background:var(--sand); }
+    .btn-face { width:100%;background:var(--ink);color:var(--cream);border:none;padding:0.9rem;border-radius:50px;font-family:var(--font-body);font-size:0.85rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.6rem;transition:all 0.22s;letter-spacing:0.06em; }
+    .btn-face:hover { background:#2E261E;transform:translateY(-1px); }
+    .btn-face.scanning { background:#2980B9;animation:pulse 1.5s infinite; }
+    .btn-face.detected { background:var(--green,#27AE60); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+    .face-status { margin-top:0.75rem;text-align:center;font-size:0.78rem;color:var(--ash);min-height:1.2em;display:flex;align-items:center;justify-content:center;gap:0.4rem; }
+    .face-status.active { color:#2980B9; }
+    .face-status.ok { color:#27AE60;font-weight:500; }
+    .face-status.err { color:var(--ember); }
+
+    .back-home { position: absolute; top: 2rem; right: 2rem; display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--ash); text-decoration: none; transition: color 0.2s; }
+    .back-home:hover { color: var(--ink); }
+    .remember-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; color: var(--ash); margin-top: 0.75rem; }
+    .remember-row input[type="checkbox"] { accent-color: var(--ember); }
+    @media (max-width: 768px) { .panel-left { display: none; } .panel-right { padding: 2rem 1.5rem; } }
+  </style>
+</head>
+<body>
+<div class="panel-left">
+  <div class="brand-wrap">
+    <div class="brand-name"><span>4</span>P's Pizza</div>
+    <div class="brand-jp">ピザ · Pizza Autentica</div>
+  </div>
+  <div class="panel-center">
+    <span class="big-pizza">🍕</span>
+    <h2 class="panel-tagline">Welcome<br><em>Back</em></h2>
+    <p class="panel-sub">Sign in to access your orders,<br>saved addresses and exclusive offers.</p>
+  </div>
+  <div class="panel-bottom">
+    <div class="trust-item"><i class="fas fa-lock trust-icon"></i> Secure Login</div>
+    <div class="trust-item"><i class="fas fa-shield-alt trust-icon"></i> SSL Encrypted</div>
+    <div class="trust-item"><i class="fas fa-user-shield trust-icon"></i> Privacy Protected</div>
+  </div>
+</div>
+
+<div class="panel-right">
+  <a class="back-home" th:href="@{/}">
+    <i class="fas fa-arrow-left" style="font-size:0.75rem"></i> Back to home
+  </a>
+
+  <div class="form-box">
+    <div class="form-header">
+      <div class="form-eyebrow">サインイン</div>
+      <h1 class="form-title">Sign <em>In</em></h1>
+      <p class="form-subtitle">Enter your email and password to continue.</p>
+    </div>
+
+    <div class="alert alert-error" th:if="${param.error}">
+      <i class="fas fa-exclamation-circle alert-icon"></i>
+      <span>Invalid email or password. Please try again.</span>
+    </div>
+    <div class="alert alert-success" th:if="${param.logout}">
+      <i class="fas fa-check-circle alert-icon"></i>
+      <span>You have been signed out successfully.</span>
+    </div>
+    <div class="alert alert-success" th:if="${param.registered}">
+      <i class="fas fa-check-circle alert-icon"></i>
+      <span>Account created! Please sign in with your new credentials.</span>
+    </div>
+
+    <form th:action="@{/login}" method="post">
+
+      <div class="field">
+        <div class="field-label"><span>Email Address</span></div>
+        <div class="input-wrap">
+          <i class="fas fa-envelope input-icon"></i>
+          <input type="email" name="username" class="field-input"
+                 placeholder="your@email.com" autocomplete="email" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Password</span>
+          <a href="#">Forgot password?</a>
+        </div>
+        <div class="input-wrap">
+          <i class="fas fa-lock input-icon"></i>
+          <input type="password" name="password" id="loginPw"
+                 class="field-input with-toggle"
+                 placeholder="••••••••" autocomplete="current-password" required>
+          <button type="button" class="toggle-pw" onclick="togglePw('loginPw',this)">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="remember-row">
+        <input type="checkbox" name="remember-me" id="remMe">
+        <label for="remMe">Remember me for 30 days</label>
+      </div>
+
+      <button type="submit" class="btn-submit">
+        Sign In <i class="fas fa-arrow-right" style="font-size:0.75rem"></i>
+      </button>
+
+    <div class="divider-line">hoặc</div>
+
+    <!-- Nút đăng nhập bằng khuôn mặt -->
+    <button type="button" class="btn-face" id="faceBtn" onclick="startFaceLogin()">
+      <i class="fas fa-camera" style="font-size:0.9rem"></i>
+      Đăng nhập bằng khuôn mặt
+    </button>
+    <div class="face-status" id="faceStatus"></div>
+
+    <div class="divider">or</div>
+
+    <div class="form-footer">
+      Don't have an account? <a th:href="@{/register}">Create one — it's free</a>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  // ── FACE LOGIN ──
+  let faceInterval = null;
+
+  function startFaceLogin() {
+    const btn = document.getElementById('faceBtn');
+    const status = document.getElementById('faceStatus');
+
+    if (faceInterval) {
+      // Dừng nếu đang scan
+      clearInterval(faceInterval);
+      faceInterval = null;
+      btn.className = 'btn-face';
+      btn.innerHTML = '<i class="fas fa-camera" style="font-size:0.9rem"></i> Đăng nhập bằng khuôn mặt';
+      status.textContent = '';
+      status.className = 'face-status';
+      return;
+    }
+
+    // Bắt đầu scan
+    btn.className = 'btn-face scanning';
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin" style="font-size:0.9rem"></i> Đang nhận diện... (bấm để dừng)';
+    status.textContent = '📷 Mở camera Python, hướng mặt vào camera...';
+    status.className = 'face-status active';
+
+    // Polling server mỗi 1s để xem camera đã nhận ra chưa
+    faceInterval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/face-login/poll');
+        const data = await res.json();
+
+        if (data.success) {
+          clearInterval(faceInterval);
+          faceInterval = null;
+
+          btn.className = 'btn-face detected';
+          btn.innerHTML = '<i class="fas fa-check-circle" style="font-size:0.9rem"></i> Nhận diện thành công!';
+          status.textContent = '✅ Xin chào ' + data.name + '! Đang chuyển hướng...';
+          status.className = 'face-status ok';
+
+          setTimeout(() => { window.location.href = data.redirect; }, 800);
+        }
+      } catch (e) { /* ignore */ }
+    }, 1000);
+  }
+
+  function togglePw(id, btn) {
+    const el = document.getElementById(id);
+    const ic = btn.querySelector('i');
+    el.type = el.type === 'password' ? 'text' : 'password';
+    ic.className = el.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+  }
+</script>
+</body>
+</html>

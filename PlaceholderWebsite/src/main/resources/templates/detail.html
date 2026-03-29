@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pizza.name} + ' — 4P\'s Pizza'">Pizza Detail</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --ink:#1C1814; --bark:#2E261E; --ember:#C0392B;
+            --rust:#D4502A; --cream:#FAF6EF; --linen:#F2EBE0;
+            --sand:#E8DDD0; --stone:#C8BAA8; --ash:#8C7B6E; --white:#FFFDFB;
+            --font-display:'Cormorant Garamond',serif;
+            --font-body:'Jost',sans-serif;
+            --font-jp:'Noto Serif JP',serif;
+            --nav-h:72px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: var(--font-body); background: var(--cream); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+        /* NAV */
+        .site-nav { position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--nav-h);background:rgba(250,246,239,0.94);backdrop-filter:blur(16px) saturate(180%);border-bottom:1px solid rgba(200,186,168,0.4);display:flex;align-items:center; }
+        .nav-inner { max-width:1320px;width:100%;margin:0 auto;padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between; }
+        .nav-brand { text-decoration:none;display:flex;flex-direction:column; }
+        .nav-brand-main { font-family:var(--font-display);font-size:1.7rem;font-weight:600;color:var(--ink);letter-spacing:0.04em;line-height:1; }
+        .nav-brand-main span { color:var(--ember); }
+        .nav-brand-sub { font-family:var(--font-jp);font-size:0.6rem;color:var(--ash);letter-spacing:0.2em;margin-top:2px; }
+        .nav-links { display:flex;list-style:none;gap:0.25rem; }
+        .nav-links a { font-size:0.8rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);text-decoration:none;padding:0.4rem 0.85rem;transition:color 0.2s; }
+        .nav-links a:hover { color:var(--ink); }
+        .nav-right { display:flex;align-items:center;gap:0.75rem; }
+        .cart-pill { display:flex;align-items:center;gap:0.45rem;background:var(--ink);color:var(--cream);text-decoration:none;padding:0.48rem 1.1rem;border-radius:50px;font-size:0.78rem;font-weight:500;letter-spacing:0.06em;transition:background 0.2s; }
+        .cart-pill:hover { background:var(--ember);color:white; }
+        .cart-num { background:var(--ember);color:white;width:17px;height:17px;border-radius:50%;font-size:0.62rem;font-weight:700;display:flex;align-items:center;justify-content:center; }
+
+        /* BREADCRUMB */
+        .breadcrumb-bar { max-width:1320px;margin:0 auto;padding:calc(var(--nav-h) + 1.5rem) 2.5rem 0; }
+        .breadcrumb { display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:var(--ash); }
+        .breadcrumb a { color:var(--ash);text-decoration:none;transition:color 0.2s; }
+        .breadcrumb a:hover { color:var(--ember); }
+        .breadcrumb-sep { color:var(--stone);font-size:0.65rem; }
+        .breadcrumb-cur { color:var(--ink);font-weight:500; }
+
+        /* MAIN LAYOUT */
+        .detail-wrapper { max-width:1320px;margin:2rem auto 5rem;padding:0 2.5rem;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start; }
+
+        /* IMAGE SIDE */
+        .image-panel { position:sticky;top:calc(var(--nav-h) + 1.5rem); }
+        .image-frame {
+            border-radius:16px;overflow:hidden;
+            background:var(--linen);
+            aspect-ratio:1/1;
+            position:relative;
+        }
+        .image-frame img { width:100%;height:100%;object-fit:cover;display:block;transition:transform 0.6s ease; }
+        .image-frame:hover img { transform:scale(1.03); }
+        .image-placeholder {
+            width:100%;height:100%;display:flex;flex-direction:column;
+            align-items:center;justify-content:center;gap:0.75rem;
+            color:var(--stone);
+        }
+        .image-placeholder i { font-size:3.5rem;opacity:0.4; }
+        .image-placeholder span { font-family:var(--font-jp);font-size:0.7rem;letter-spacing:0.2em; }
+
+        .badge-row { display:flex;gap:0.5rem;margin-top:1rem;flex-wrap:wrap; }
+        .badge {
+            display:inline-flex;align-items:center;gap:0.35rem;
+            padding:0.3rem 0.75rem;border-radius:50px;
+            font-size:0.72rem;font-weight:500;letter-spacing:0.06em;
+        }
+        .badge-available { background:#ecfaf2;color:#1a7a45;border:1px solid #b7e8cc; }
+        .badge-featured { background:#fef6e4;color:#8a6020;border:1px solid #f0d896; }
+        .badge-unavailable { background:#fef2f2;color:#9b2c2c;border:1px solid #fed7d7; }
+        .badge i { font-size:0.65rem; }
+
+        /* INFO SIDE */
+        .info-panel {}
+
+        .category-tag {
+            display:inline-block;
+            font-family:var(--font-jp);font-size:0.65rem;
+            letter-spacing:0.25em;text-transform:uppercase;
+            color:var(--ember);margin-bottom:0.6rem;
+        }
+
+        .pizza-title {
+            font-family:var(--font-display);
+            font-size:clamp(2.2rem,4vw,3.2rem);
+            font-weight:600;line-height:1.1;
+            color:var(--ink);margin-bottom:1rem;
+        }
+        .pizza-title em { font-style:italic;color:var(--ember); }
+
+        .pizza-description {
+            font-size:0.92rem;line-height:1.75;
+            color:var(--ash);margin-bottom:1.75rem;
+            font-weight:300;
+        }
+
+        /* DIVIDER */
+        .divider { height:1px;background:var(--sand);margin:1.5rem 0; }
+
+        /* INGREDIENTS */
+        .section-label {
+            font-size:0.68rem;font-weight:600;
+            letter-spacing:0.18em;text-transform:uppercase;
+            color:var(--stone);margin-bottom:0.75rem;
+        }
+        .ingredient-list { display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.75rem; }
+        .ingredient-tag {
+            padding:0.3rem 0.85rem;
+            background:var(--white);border:1px solid var(--sand);
+            border-radius:50px;font-size:0.8rem;color:var(--bark);
+            font-weight:400;
+        }
+
+        /* PRICING */
+        .pricing-box {
+            background:var(--white);border:1px solid var(--sand);
+            border-radius:12px;overflow:hidden;margin-bottom:1.75rem;
+        }
+        .pricing-head {
+            padding:0.75rem 1.2rem;background:var(--linen);
+            border-bottom:1px solid var(--sand);
+            font-size:0.68rem;font-weight:600;letter-spacing:0.18em;
+            text-transform:uppercase;color:var(--ash);
+        }
+        .pricing-row {
+            display:flex;align-items:center;justify-content:space-between;
+            padding:0.9rem 1.2rem;border-bottom:1px solid var(--linen);
+            cursor:pointer;transition:background 0.15s;
+        }
+        .pricing-row:last-child { border-bottom:none; }
+        .pricing-row:hover { background:rgba(192,57,43,0.03); }
+        .pricing-row.selected { background:rgba(192,57,43,0.06); }
+        .pricing-size {
+            display:flex;align-items:center;gap:0.75rem;
+        }
+        .size-circle {
+            width:32px;height:32px;border-radius:50%;
+            border:1.5px solid var(--sand);
+            display:flex;align-items:center;justify-content:center;
+            font-size:0.72rem;font-weight:600;color:var(--ash);
+            transition:all 0.2s;
+        }
+        .pricing-row.selected .size-circle,
+        .pricing-row:hover .size-circle {
+            border-color:var(--ember);color:var(--ember);
+            background:rgba(192,57,43,0.06);
+        }
+        .size-info strong { display:block;font-size:0.88rem;font-weight:500;color:var(--ink); }
+        .size-info small { font-size:0.75rem;color:var(--ash); }
+        .pricing-amount { font-family:var(--font-display);font-size:1.3rem;font-weight:600;color:var(--ink); }
+        .pricing-row.selected .pricing-amount { color:var(--ember); }
+
+        /* ADD TO CART */
+        .cart-section { display:flex;gap:0.75rem;align-items:center; }
+        .qty-control {
+            display:flex;align-items:center;
+            border:1.5px solid var(--sand);border-radius:8px;overflow:hidden;
+        }
+        .qty-btn {
+            width:38px;height:46px;background:var(--linen);border:none;
+            font-size:1rem;color:var(--ink);cursor:pointer;transition:background 0.15s;
+            display:flex;align-items:center;justify-content:center;
+        }
+        .qty-btn:hover { background:var(--sand); }
+        .qty-display {
+            width:44px;text-align:center;font-size:0.95rem;
+            font-weight:500;color:var(--ink);border:none;
+            border-left:1.5px solid var(--sand);border-right:1.5px solid var(--sand);
+            background:var(--white);height:46px;line-height:46px;
+        }
+        .btn-add-cart {
+            flex:1;height:46px;
+            background:var(--ember);color:white;border:none;
+            border-radius:8px;font-family:var(--font-body);
+            font-size:0.88rem;font-weight:500;letter-spacing:0.08em;
+            cursor:pointer;transition:background 0.2s,transform 0.1s;
+            display:flex;align-items:center;justify-content:center;gap:0.5rem;
+        }
+        .btn-add-cart:hover { background:var(--rust); }
+        .btn-add-cart:active { transform:scale(0.98); }
+
+        .btn-back {
+            display:inline-flex;align-items:center;gap:0.4rem;
+            font-size:0.8rem;color:var(--ash);text-decoration:none;
+            margin-top:1.25rem;transition:color 0.2s;
+        }
+        .btn-back:hover { color:var(--ember); }
+
+        /* SELECTED PRICE DISPLAY */
+        .selected-price-bar {
+            background:var(--linen);border:1px solid var(--sand);border-radius:8px;
+            padding:0.75rem 1rem;margin-bottom:1rem;
+            display:flex;align-items:center;justify-content:space-between;
+        }
+        .selected-price-label { font-size:0.78rem;color:var(--ash); }
+        .selected-price-val { font-family:var(--font-display);font-size:1.5rem;font-weight:600;color:var(--ember); }
+
+        /* RESPONSIVE */
+        @media(max-width:900px) {
+            .detail-wrapper { grid-template-columns:1fr;gap:2rem; }
+            .image-panel { position:static; }
+            .nav-links { display:none; }
+            .nav-inner { padding:0 1.25rem; }
+            .breadcrumb-bar { padding-left:1.25rem;padding-right:1.25rem; }
+            .detail-wrapper { padding:0 1.25rem; }
+        }
+
+        /* FADE IN */
+        .info-panel { animation: fadeUp 0.45s ease both; }
+        .image-panel { animation: fadeUp 0.45s ease 0.1s both; }
+        @keyframes fadeUp {
+            from { opacity:0;transform:translateY(18px); }
+            to   { opacity:1;transform:translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a class="nav-brand" th:href="@{/}">
+            <div class="nav-brand-main"><span>4</span>P's Pizza</div>
+            <div class="nav-brand-sub">ピザ · Pizza Autentica</div>
+        </a>
+        <ul class="nav-links">
+            <li><a th:href="@{/}">Home</a></li>
+            <li><a th:href="@{/menu}" class="active">Menu</a></li>
+            <li><a th:href="@{/about}">About</a></li>
+            <li><a th:href="@{/contact}">Contact</a></li>
+        </ul>
+        <div class="nav-right">
+            <a class="cart-pill" th:href="@{/cart}">
+                <i class="fas fa-shopping-bag" style="font-size:0.85rem"></i>
+                <span class="cart-num" id="cart-count">0</span>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- BREADCRUMB -->
+<div class="breadcrumb-bar">
+    <nav class="breadcrumb">
+        <a th:href="@{/}">Home</a>
+        <span class="breadcrumb-sep"><i class="fas fa-chevron-right"></i></span>
+        <a th:href="@{/menu}">Menu</a>
+        <span class="breadcrumb-sep"><i class="fas fa-chevron-right"></i></span>
+        <span class="breadcrumb-cur" th:text="${pizza.name}">Pizza Name</span>
+    </nav>
+</div>
+
+<!-- MAIN -->
+<div class="detail-wrapper">
+
+    <!-- LEFT: IMAGE -->
+    <div class="image-panel">
+        <div class="image-frame">
+            <img th:if="${pizza.imageUrl != null && !pizza.imageUrl.isEmpty()}"
+                 th:src="${pizza.imageUrl}" th:alt="${pizza.name}">
+            <div class="image-placeholder"
+                 th:unless="${pizza.imageUrl != null && !pizza.imageUrl.isEmpty()}">
+                <i class="fas fa-pizza-slice"></i>
+                <span>No image</span>
+            </div>
+        </div>
+
+        <div class="badge-row">
+            <span class="badge badge-available" th:if="${pizza.available}">
+                <i class="fas fa-check-circle"></i> Còn hàng
+            </span>
+            <span class="badge badge-unavailable" th:unless="${pizza.available}">
+                <i class="fas fa-times-circle"></i> Hết hàng
+            </span>
+            <span class="badge badge-featured" th:if="${pizza.featured}">
+                <i class="fas fa-star"></i> Nổi bật
+            </span>
+            <span class="badge" th:if="${pizza.category != null}"
+                  style="background:var(--linen);color:var(--bark);border:1px solid var(--sand);">
+                <i class="fas fa-tag"></i>
+                <span th:text="${pizza.category.name}"></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- RIGHT: INFO -->
+    <div class="info-panel">
+        <div class="category-tag"
+             th:text="${pizza.category != null ? pizza.category.name : 'Pizza'}">
+            Truyền thống
+        </div>
+
+        <h1 class="pizza-title" th:text="${pizza.name}">Margherita</h1>
+
+        <p class="pizza-description"
+           th:text="${pizza.description != null && !pizza.description.isEmpty() ? pizza.description : 'Không có mô tả cho món này.'}">
+            Pizza phô mai cổ điển với sốt cà chua tươi và húng quế.
+        </p>
+
+        <!-- INGREDIENTS -->
+        <div th:if="${pizza.ingredients != null && !pizza.ingredients.isEmpty()}">
+            <p class="section-label">Nguyên liệu</p>
+            <div class="ingredient-list">
+                <span class="ingredient-tag"
+                      th:each="ing : ${#strings.arraySplit(pizza.ingredients, ',')}"
+                      th:text="${#strings.trim(ing)}">
+                </span>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- PRICING -->
+        <p class="section-label">Chọn size</p>
+        <div class="pricing-box">
+            <div class="pricing-head">Bảng giá</div>
+
+            <div class="pricing-row selected" id="row-s" onclick="selectSize('SMALL', this)">
+                <div class="pricing-size">
+                    <div class="size-circle">S</div>
+                    <div class="size-info">
+                        <strong>Size nhỏ</strong>
+                        <small>Đường kính 20cm</small>
+                    </div>
+                </div>
+                <div class="pricing-amount"
+                     th:text="${#numbers.formatDecimal(pizza.priceSmall, 0, 'COMMA', 0, 'POINT')} + ' đ'"
+                     id="price-s">
+                </div>
+            </div>
+
+            <div class="pricing-row" id="row-m" onclick="selectSize('MEDIUM', this)">
+                <div class="pricing-size">
+                    <div class="size-circle">M</div>
+                    <div class="size-info">
+                        <strong>Size vừa</strong>
+                        <small>Đường kính 25cm</small>
+                    </div>
+                </div>
+                <div class="pricing-amount"
+                     th:text="${#numbers.formatDecimal(pizza.priceMedium, 0, 'COMMA', 0, 'POINT')} + ' đ'"
+                     id="price-m">
+                </div>
+            </div>
+
+            <div class="pricing-row" id="row-l" onclick="selectSize('LARGE', this)">
+                <div class="pricing-size">
+                    <div class="size-circle">L</div>
+                    <div class="size-info">
+                        <strong>Size lớn</strong>
+                        <small>Đường kính 30cm</small>
+                    </div>
+                </div>
+                <div class="pricing-amount"
+                     th:text="${#numbers.formatDecimal(pizza.priceLarge, 0, 'COMMA', 0, 'POINT')} + ' đ'"
+                     id="price-l">
+                </div>
+            </div>
+        </div>
+
+        <!-- SELECTED PRICE -->
+        <div class="selected-price-bar">
+            <span class="selected-price-label">Tổng tiền (1 pizza)</span>
+            <span class="selected-price-val" id="display-price"
+                  th:text="${#numbers.formatDecimal(pizza.priceSmall, 0, 'COMMA', 0, 'POINT')} + ' đ'">
+            </span>
+        </div>
+
+        <!-- ADD TO CART -->
+        <form th:action="@{/cart/add}" method="post">
+            <input type="hidden" name="pizzaId" th:value="${pizza.id}">
+            <input type="hidden" name="size" id="selected-size" value="SMALL">
+
+            <div class="cart-section">
+                <div class="qty-control">
+                    <button type="button" class="qty-btn" onclick="changeQty(-1)">−</button>
+                    <div class="qty-display" id="qty-display">1</div>
+                    <button type="button" class="qty-btn" onclick="changeQty(1)">+</button>
+                </div>
+                <input type="hidden" name="quantity" id="qty-input" value="1">
+
+                <button type="submit" class="btn-add-cart" th:disabled="${!pizza.available}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Thêm vào giỏ hàng
+                </button>
+            </div>
+        </form>
+
+        <a th:href="@{/menu}" class="btn-back">
+            <i class="fas fa-arrow-left"></i> Quay lại menu
+        </a>
+    </div>
+</div>
+
+<script>
+    let qty = 1;
+    let selectedSize = 'S';
+    const prices = {
+        SMALL: document.getElementById('price-s')?.textContent?.trim() || '',
+        MEDIUM: document.getElementById('price-m')?.textContent?.trim() || '',
+        LARGE: document.getElementById('price-l')?.textContent?.trim() || '',
+    };
+
+    function selectSize(size, row) {
+        selectedSize = size;
+        document.getElementById('selected-size').value = size;
+        document.querySelectorAll('.pricing-row').forEach(r => r.classList.remove('selected'));
+        row.classList.add('selected');
+        document.getElementById('display-price').textContent = prices[size];
+    }
+
+    function changeQty(delta) {
+        qty = Math.max(1, Math.min(99, qty + delta));
+        document.getElementById('qty-display').textContent = qty;
+        document.getElementById('qty-input').value = qty;
+    }
+
+    fetch('/cart/count')
+        .then(r => {
+            if (!r.ok) throw new Error("API lỗi");
+            return r.text();
+        })
+        .then(c => {
+            const num = parseInt(c);
+            document.getElementById('cart-count').textContent = isNaN(num) ? 0 : num;
+        })
+        .catch(() => {
+            document.getElementById('cart-count').textContent = 0;
+        });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><title>Sidebar</title></head>
+<body>
+
+<aside class="admsb" th:fragment="sidebar(activePage)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,400&family=Jost:wght@400;500;600&family=Noto+Serif+JP&display=swap');
+  @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css');
+
+  /* ── SIDEBAR ── */
+  .admsb {
+    width: 240px;
+    background: #1C1814;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    z-index: 200;
+    font-family: 'Jost', sans-serif;
+  }
+  .admsb-brand {
+    padding: 1.4rem 1.4rem 0.9rem;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .admsb-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #FAF6EF;
+    line-height: 1;
+  }
+  .admsb-name b { color: #C0392B; }
+  .admsb-jp {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.56rem;
+    color: #8C7B6E;
+    letter-spacing: 0.22em;
+    margin-top: 3px;
+  }
+  .admsb-tag {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.15rem 0.6rem;
+    background: rgba(192,57,43,0.18);
+    border: 1px solid rgba(192,57,43,0.35);
+    border-radius: 50px;
+    font-size: 0.59rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #C0392B;
+    text-transform: uppercase;
+  }
+  .admsb-user {
+    margin: 0.85rem 1rem;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .admsb-avatar {
+    width: 30px; height: 30px;
+    background: rgba(192,57,43,0.22);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .admsb-avatar i { color: #C0392B; font-size: 0.75rem; }
+  .admsb-uname { font-size: 0.8rem; font-weight: 500; color: #FAF6EF; }
+  .admsb-urole { font-size: 0.62rem; color: #8C7B6E; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .admsb-section { padding: 0.5rem 0; }
+  .admsb-slabel {
+    font-size: 0.57rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.2);
+    padding: 0.4rem 1.4rem 0.2rem;
+  }
+  .admsb-item {
+    display: flex;
+    align-items: center;
+    gap: 0.72rem;
+    padding: 0.65rem 1.4rem;
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: rgba(255,255,255,0.45);
+    text-decoration: none;
+    transition: all 0.2s;
+    border-left: 2.5px solid transparent;
+  }
+  .admsb-item:hover {
+    color: rgba(255,255,255,0.85);
+    background: rgba(255,255,255,0.04);
+  }
+  .admsb-item.on {
+    color: #FAF6EF;
+    background: rgba(192,57,43,0.12);
+    border-left-color: #C0392B;
+    font-weight: 500;
+  }
+  .admsb-item i { width: 16px; text-align: center; font-size: 0.8rem; }
+
+  .admsb-div { height: 1px; background: rgba(255,255,255,0.06); margin: 0.25rem 0; }
+
+  .admsb-foot {
+    margin-top: auto;
+    padding: 1rem 1.4rem;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .admsb-logout {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.35);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'Jost', sans-serif;
+    padding: 0;
+    transition: color 0.2s;
+    width: 100%;
+  }
+  .admsb-logout:hover { color: #C0392B; }
+
+  /* ── LAYOUT HELPERS ── dùng chung cho tất cả trang admin */
+  .admin-wrap {
+    display: flex;
+    min-height: 100vh;
+  }
+  .admin-main {
+    margin-left: 240px;
+    flex: 1;
+    min-width: 0;
+    background: #F0EBE1;
+  }
+  .admin-topbar {
+    background: #FFFDFB;
+    border-bottom: 1px solid #E8DDD0;
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .admin-topbar-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #1C1814;
+  }
+  .admin-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: #8C7B6E;
+  }
+  .admin-topbar-right i { color: #C8BAA8; }
+  .admin-content { padding: 2rem; }
+
+  @media (max-width: 900px) {
+    .admsb { display: none; }
+    .admin-main { margin-left: 0 !important; }
+  }
+</style>
+
+  <div class="admsb-brand">
+    <div class="admsb-name"><b>4</b>P's Pizza</div>
+    <div class="admsb-jp">管理パネル · Admin Panel</div>
+    <span class="admsb-tag">Administrator</span>
+  </div>
+
+  <div class="admsb-user">
+    <div class="admsb-avatar"><i class="fas fa-user-shield"></i></div>
+    <div>
+      <div class="admsb-uname" sec:authentication="name">Admin</div>
+      <div class="admsb-urole">Full Access</div>
+    </div>
+  </div>
+
+  <div class="admsb-section">
+    <div class="admsb-slabel">Tổng quan</div>
+    <a th:href="@{/admin}"
+       th:class="${activePage=='dashboard'} ? 'admsb-item on' : 'admsb-item'">
+      <i class="fas fa-chart-pie"></i> Dashboard
+    </a>
+  </div>
+
+  <div class="admsb-section">
+    <div class="admsb-slabel">Quản lý</div>
+    <a th:href="@{/admin/orders}"
+       th:class="${activePage=='orders'} ? 'admsb-item on' : 'admsb-item'">
+      <i class="fas fa-receipt"></i> Đơn hàng
+    </a>
+    <a th:href="@{/admin/invoices}"
+       th:class="${activePage=='invoices'} ? 'admsb-item on' : 'admsb-item'">
+      <i class="fas fa-file-invoice-dollar"></i> Hóa đơn
+    </a>
+    <a th:href="@{/pizza}"
+       th:class="${activePage=='pizzas'} ? 'admsb-item on' : 'admsb-item'">
+      <i class="fas fa-pizza-slice"></i> Danh sách Pizza
+    </a>
+    <a th:href="@{/pizza/add}"
+       th:class="${activePage=='pizza-add'} ? 'admsb-item on' : 'admsb-item'">
+      <i class="fas fa-plus-circle"></i> Thêm Pizza
+    </a>
+  </div>
+
+  <div class="admsb-div"></div>
+
+  <div class="admsb-section">
+    <div class="admsb-slabel">Hệ thống</div>
+    <a th:href="@{/}" class="admsb-item" target="_blank">
+      <i class="fas fa-store"></i> Xem cửa hàng
+    </a>
+    <a href="/h2-console" class="admsb-item" target="_blank">
+      <i class="fas fa-database"></i> H2 Console
+    </a>
+  </div>
+
+  <div class="admsb-foot">
+    <form th:action="@{/logout}" method="post" style="margin:0">
+      <button type="submit" class="admsb-logout">
+        <i class="fas fa-sign-out-alt"></i> Đăng xuất
+      </button>
+    </form>
+  </div>
+
+</aside>
+</body>
+</html>

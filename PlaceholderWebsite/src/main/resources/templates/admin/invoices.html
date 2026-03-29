@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quản lý Hóa đơn — 4P's Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root{--ink:#1C1814;--ember:#C0392B;--rust:#D4502A;--cream:#FAF6EF;--linen:#F2EBE0;--sand:#E8DDD0;--stone:#C8BAA8;--ash:#8C7B6E;--white:#FFFDFB;--gold:#F4C430;--green:#27AE60;--blue:#2980B9;--fd:'Cormorant Garamond',serif;--fb:'Jost',sans-serif;}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--fb);-webkit-font-smoothing:antialiased;}
+
+    /* Stats */
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.75rem;}
+    .stat-card{background:var(--white);border:1px solid var(--sand);border-radius:12px;padding:1.3rem 1.4rem;position:relative;overflow:hidden;}
+    .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;}
+    .sc-blue::before{background:var(--blue);}
+    .sc-green::before{background:var(--green);}
+    .sc-gold::before{background:var(--gold);}
+    .sc-red::before{background:var(--ember);}
+    .stat-label{font-size:0.68rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);margin-bottom:0.4rem;}
+    .stat-val{font-family:var(--fd);font-size:2rem;font-weight:600;color:var(--ink);line-height:1;}
+    .stat-sub{font-size:0.72rem;color:var(--ash);margin-top:0.35rem;}
+    .stat-icon{position:absolute;top:1rem;right:1.1rem;font-size:1.6rem;opacity:0.1;}
+
+    /* Toolbar */
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap;}
+    .toolbar-left{display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;}
+    .search-wrap{position:relative;}
+    .search-icon{position:absolute;left:0.8rem;top:50%;transform:translateY(-50%);color:var(--stone);font-size:0.8rem;pointer-events:none;}
+    .search-input{background:var(--white);border:1.5px solid var(--sand);border-radius:8px;padding:0.6rem 0.9rem 0.6rem 2.3rem;font-family:var(--fb);font-size:0.84rem;color:var(--ink);width:260px;transition:border-color 0.2s;}
+    .search-input:focus{outline:none;border-color:var(--ember);}
+    .filter-select{background:var(--white);border:1.5px solid var(--sand);border-radius:8px;padding:0.6rem 2rem 0.6rem 0.85rem;font-family:var(--fb);font-size:0.83rem;color:var(--ink);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238C7B6E'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 0.75rem center;}
+    .filter-select:focus{outline:none;border-color:var(--ember);}
+
+    .btn-gen{display:flex;align-items:center;gap:0.45rem;background:var(--blue);color:white;border:none;padding:0.62rem 1.3rem;border-radius:8px;font-family:var(--fb);font-size:0.83rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+    .btn-gen:hover{background:#1a6fa0;transform:translateY(-1px);}
+
+    /* Table card */
+    .table-card{background:var(--white);border:1px solid var(--sand);border-radius:12px;overflow:hidden;}
+    .table-head-bar{display:flex;align-items:center;justify-content:space-between;padding:0.9rem 1.4rem;border-bottom:1px solid var(--sand);}
+    .table-head-title{font-size:0.7rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink);display:flex;align-items:center;gap:0.5rem;}
+    .table-head-title i{color:var(--ember);}
+    .table-count{font-size:0.78rem;color:var(--ash);}
+    table{width:100%;border-collapse:collapse;}
+    thead tr{background:var(--linen);}
+    th{padding:0.72rem 1.1rem;text-align:left;font-size:0.66rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);border-bottom:1px solid var(--sand);white-space:nowrap;}
+    tbody tr{border-bottom:1px solid var(--linen);transition:background 0.15s;}
+    tbody tr:last-child{border-bottom:none;}
+    tbody tr:hover{background:rgba(250,246,239,0.6);}
+    td{padding:0.85rem 1.1rem;font-size:0.83rem;color:var(--ink);vertical-align:middle;}
+
+    .inv-num{font-weight:600;color:var(--ember);font-size:0.8rem;font-family:monospace;}
+    .order-ref{font-size:0.76rem;color:var(--ash);}
+    .customer-name{font-weight:500;}
+    .customer-contact{font-size:0.75rem;color:var(--ash);margin-top:1px;}
+    .amount-cell{font-family:var(--fd);font-size:1rem;font-weight:600;color:var(--ink);}
+    .date-cell{font-size:0.78rem;color:var(--ash);}
+
+    /* Badges */
+    .badge{display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.7rem;border-radius:50px;font-size:0.68rem;font-weight:600;}
+    .badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0.65;}
+    .b-ISSUED    {background:#e3f2fd;color:#1565c0;border:1px solid #90caf9;}
+    .b-PAID      {background:#f0faf4;color:#1a7a45;border:1px solid #b7e8cc;}
+    .b-CANCELLED {background:#fef2f2;color:#9b2c2c;border:1px solid #fed7d7;}
+    .bp-UNPAID   {background:#fff8e1;color:#8a6020;border:1px solid #f0d896;}
+    .bp-PAID     {background:#f0faf4;color:#1a7a45;border:1px solid #b7e8cc;}
+    .bp-REFUNDED {background:#f3e5f5;color:#6a1b9a;border:1px solid #ce93d8;}
+
+    /* Action btns */
+    .actions{display:flex;gap:0.4rem;}
+    .btn-view{display:inline-flex;align-items:center;gap:0.3rem;padding:0.35rem 0.8rem;border:1.5px solid var(--sand);border-radius:6px;font-size:0.75rem;color:var(--ink);text-decoration:none;transition:all 0.18s;}
+    .btn-view:hover{border-color:var(--ember);color:var(--ember);}
+    .btn-paid{display:inline-flex;align-items:center;gap:0.3rem;padding:0.35rem 0.8rem;background:rgba(39,174,96,0.1);border:1.5px solid rgba(39,174,96,0.3);border-radius:6px;font-size:0.75rem;color:#1a7a45;cursor:pointer;font-family:var(--fb);transition:all 0.18s;}
+    .btn-paid:hover{background:rgba(39,174,96,0.2);}
+
+    /* Empty */
+    .empty-row td{text-align:center;padding:3rem;color:var(--ash);}
+    .empty-row i{font-size:2rem;display:block;margin-bottom:0.5rem;opacity:0.35;}
+
+    /* Flash */
+    .flash{display:flex;align-items:center;gap:0.6rem;padding:0.8rem 1.1rem;border-radius:8px;font-size:0.85rem;margin-bottom:1.25rem;border-left:3px solid;}
+    .flash-ok{background:#f0faf4;color:#1a5c35;border-color:#2ecc71;}
+
+    @media(max-width:900px){.stats-grid{grid-template-columns:1fr 1fr;}}
+    @media(max-width:600px){.admin-content{padding:1rem;}.stats-grid{grid-template-columns:1fr;}.search-input{width:100%;}}
+  </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/admin-sidebar :: sidebar('invoices')}"></div>
+
+<div class="admin-main">
+  <div class="admin-topbar">
+    <span class="admin-topbar-title">Quản lý Hóa đơn</span>
+    <div class="admin-topbar-right">
+      <i class="fas fa-user-shield"></i>
+      <span sec:authentication="name">Admin</span>
+    </div>
+  </div>
+
+  <div class="admin-content">
+
+    <!-- Flash -->
+    <div class="flash flash-ok" th:if="${message}">
+      <i class="fas fa-check-circle"></i>
+      <span th:text="${message}"></span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card sc-blue">
+        <i class="fas fa-file-invoice stat-icon"></i>
+        <div class="stat-label">Tổng hóa đơn</div>
+        <div class="stat-val" th:text="${totalCount}">0</div>
+        <div class="stat-sub">Tất cả thời gian</div>
+      </div>
+      <div class="stat-card sc-green">
+        <i class="fas fa-check-circle stat-icon"></i>
+        <div class="stat-label">Đã thanh toán</div>
+        <div class="stat-val" th:text="${paidCount}">0</div>
+        <div class="stat-sub">Hoàn tất</div>
+      </div>
+      <div class="stat-card sc-red">
+        <i class="fas fa-clock stat-icon"></i>
+        <div class="stat-label">Chưa thanh toán</div>
+        <div class="stat-val" th:text="${unpaidCount}">0</div>
+        <div class="stat-sub">Cần thu tiền</div>
+      </div>
+      <div class="stat-card sc-gold">
+        <i class="fas fa-coins stat-icon"></i>
+        <div class="stat-label">Doanh thu</div>
+        <div class="stat-val" style="font-size:1.4rem"
+             th:text="${#numbers.formatDecimal(totalRevenue ?: 0, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</div>
+        <div class="stat-sub">Từ hóa đơn đã thanh toán</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-wrap">
+          <i class="fas fa-search search-icon"></i>
+          <input class="search-input" type="text" id="searchInput"
+                 placeholder="Tìm mã HĐ, tên khách..." oninput="filterTable(this.value)">
+        </div>
+        <select class="filter-select" id="statusFilter" onchange="filterTable(document.getElementById('searchInput').value)">
+          <option value="">Tất cả trạng thái</option>
+          <option value="ISSUED">Đã xuất</option>
+          <option value="PAID">Đã thanh toán</option>
+          <option value="CANCELLED">Đã hủy</option>
+        </select>
+        <select class="filter-select" id="payFilter" onchange="filterTable(document.getElementById('searchInput').value)">
+          <option value="">Thanh toán: tất cả</option>
+          <option value="UNPAID">Chưa thanh toán</option>
+          <option value="PAID">Đã thanh toán</option>
+        </select>
+      </div>
+      <!-- Tạo hóa đơn hàng loạt -->
+      <form th:action="@{/admin/invoices/generate-all}" method="post">
+        <button type="submit" class="btn-gen"
+                onclick="return confirm('Tạo hóa đơn cho tất cả đơn hàng đã giao?')">
+          <i class="fas fa-magic" style="font-size:0.8rem"></i>
+          Tạo HĐ hàng loạt
+        </button>
+      </form>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <div class="table-head-bar">
+        <span class="table-head-title">
+          <i class="fas fa-file-invoice-dollar"></i> Danh sách hóa đơn
+        </span>
+        <span class="table-count" id="rowCount">
+          <span th:text="${#lists.size(invoices)}">0</span> hóa đơn
+        </span>
+      </div>
+
+      <table id="invoiceTable">
+        <thead>
+          <tr>
+            <th>Mã HĐ</th>
+            <th>Đơn hàng</th>
+            <th>Khách hàng</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái HĐ</th>
+            <th>Thanh toán</th>
+            <th>Ngày xuất</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:if="${#lists.isEmpty(invoices)}" class="empty-row">
+            <td colspan="8">
+              <i class="fas fa-file-invoice"></i>
+              Chưa có hóa đơn nào — bấm "Tạo HĐ hàng loạt" để bắt đầu
+            </td>
+          </tr>
+          <tr th:each="inv : ${invoices}"
+              th:attr="data-inv=${inv.invoiceNumber},
+                       data-cust=${inv.customerName},
+                       data-status=${inv.status.name()},
+                       data-pay=${inv.paymentStatus.name()}">
+            <td><span class="inv-num" th:text="${inv.invoiceNumber}"></span></td>
+            <td>
+              <div class="order-ref" th:text="${inv.order.orderNumber}"></div>
+              <div style="font-size:0.72rem;color:var(--stone)"
+                   th:text="${inv.order.status.name()=='DELIVERED'?'✅ Đã giao':
+                              inv.order.status.name()=='CANCELLED'?'❌ Hủy':'🔄 '+inv.order.status.name()}">
+              </div>
+            </td>
+            <td>
+              <div class="customer-name" th:text="${inv.customerName}"></div>
+              <div class="customer-contact" th:text="${inv.customerPhone}"></div>
+            </td>
+            <td class="amount-cell"
+                th:text="${#numbers.formatDecimal(inv.total,0,'COMMA',0,'POINT')} + '₫'"></td>
+            <td>
+              <span class="badge" th:classappend="'b-'+${inv.status.name()}"
+                    th:text="${inv.status.name()=='ISSUED'?'Đã xuất':
+                               inv.status.name()=='PAID'?'Đã thanh toán':'Đã hủy'}">
+              </span>
+            </td>
+            <td>
+              <span class="badge" th:classappend="'bp-'+${inv.paymentStatus.name()}"
+                    th:text="${inv.paymentStatus.name()=='UNPAID'?'Chưa TT':
+                               inv.paymentStatus.name()=='PAID'?'Đã TT':'Hoàn tiền'}">
+              </span>
+            </td>
+            <td class="date-cell"
+                th:text="${#temporals.format(inv.issuedAt,'HH:mm dd/MM/yyyy')}"></td>
+            <td>
+              <div class="actions">
+                <a th:href="@{/admin/invoices/{id}(id=${inv.id})}" class="btn-view">
+                  <i class="fas fa-eye" style="font-size:0.72rem"></i> Xem
+                </a>
+                <form th:if="${inv.paymentStatus.name()=='UNPAID'}"
+                      th:action="@{/admin/invoices/{id}/paid(id=${inv.id})}" method="post" style="margin:0">
+                  <button type="submit" class="btn-paid">
+                    <i class="fas fa-check" style="font-size:0.7rem"></i> Thu tiền
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function filterTable(q) {
+    q = q.toLowerCase();
+    const statusF = document.getElementById('statusFilter').value;
+    const payF    = document.getElementById('payFilter').value;
+    const rows    = document.querySelectorAll('#invoiceTable tbody tr:not(.empty-row)');
+    let visible   = 0;
+    rows.forEach(row => {
+      const inv    = (row.dataset.inv  || '').toLowerCase();
+      const cust   = (row.dataset.cust || '').toLowerCase();
+      const status = row.dataset.status || '';
+      const pay    = row.dataset.pay    || '';
+      const match  = (inv.includes(q) || cust.includes(q))
+                  && (!statusF || status === statusF)
+                  && (!payF    || pay    === payF);
+      row.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+    document.getElementById('rowCount').textContent = visible + ' hóa đơn';
+  }
+</script>
+</body>
+</html>

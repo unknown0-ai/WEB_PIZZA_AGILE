@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${pizza.id != null ? 'Sửa: ' + pizza.name : 'Thêm Pizza'} + ' — Admin'">Form</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root{--ink:#1C1814;--ember:#C0392B;--rust:#D4502A;--cream:#FAF6EF;--linen:#F2EBE0;--sand:#E8DDD0;--stone:#C8BAA8;--ash:#8C7B6E;--white:#FFFDFB;--green:#27AE60;--sidebar:240px;--fd:'Cormorant Garamond',serif;--fb:'Jost',sans-serif;}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--fb);background:#F0EBE1;color:var(--ink);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased;}
+    .main{margin-left:var(--sidebar);flex:1;min-width:0;}
+    .topbar{background:var(--white);border-bottom:1px solid var(--sand);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+    .topbar-left{display:flex;align-items:center;gap:0.75rem;}
+    .back-btn{display:flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--ash);text-decoration:none;padding:0.4rem 0.8rem;border:1px solid var(--sand);border-radius:6px;transition:all 0.2s;}
+    .back-btn:hover{border-color:var(--ink);color:var(--ink);}
+    .topbar-title{font-family:var(--fd);font-size:1.25rem;font-weight:600;color:var(--ink);}
+    .topbar-right{font-size:0.8rem;color:var(--ash);display:flex;align-items:center;gap:0.5rem;}
+    .content{padding:2rem;max-width:900px;}
+    .breadcrumb{display:flex;align-items:center;gap:0.5rem;font-size:0.76rem;color:var(--ash);margin-bottom:1.5rem;}
+    .breadcrumb a{color:var(--ash);text-decoration:none;} .breadcrumb a:hover{color:var(--ink);}
+    .breadcrumb i{font-size:0.55rem;opacity:0.5;}
+    .form-card{background:var(--white);border:1px solid var(--sand);border-radius:14px;overflow:hidden;margin-bottom:1.25rem;}
+    .fc-head{padding:1rem 1.5rem;border-bottom:1px solid var(--sand);display:flex;align-items:center;gap:0.6rem;}
+    .fc-icon{width:28px;height:28px;background:rgba(192,57,43,0.1);border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--ember);font-size:0.78rem;}
+    .fc-title{font-size:0.7rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink);}
+    .fc-body{padding:1.4rem 1.5rem;}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+    .field{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:1rem;}
+    .field:last-child{margin-bottom:0;}
+    .field label{font-size:0.67rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);}
+    .field label .req{color:var(--ember);margin-left:2px;}
+    .field input,.field textarea,.field select{background:var(--linen);border:1.5px solid transparent;border-radius:8px;padding:0.7rem 1rem;font-family:var(--fb);font-size:0.88rem;color:var(--ink);transition:all 0.2s;width:100%;}
+    .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--ember);background:var(--white);}
+    .field textarea{resize:vertical;min-height:85px;}
+    .field select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238C7B6E'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;padding-right:2rem;}
+    /* Upload */
+    .upload-area{border:2px dashed var(--sand);border-radius:10px;padding:1.4rem;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--linen);position:relative;}
+    .upload-area:hover,.upload-area.drag-over{border-color:var(--ember);background:rgba(192,57,43,0.03);}
+    .upload-icon{font-size:1.8rem;color:var(--stone);margin-bottom:0.4rem;display:block;}
+    .upload-text{font-size:0.82rem;color:var(--ash);}
+    .upload-text strong{color:var(--ember);}
+    .upload-sub{font-size:0.7rem;color:var(--stone);margin-top:0.2rem;}
+    .upload-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+    .img-current{margin-bottom:0.75rem;}
+    .img-current-label{font-size:0.66rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);margin-bottom:0.35rem;}
+    .img-current img{width:100%;max-height:150px;object-fit:cover;border-radius:8px;border:1px solid var(--sand);}
+    .preview-wrap{display:none;margin-top:0.75rem;}
+    .preview-wrap.show{display:block;}
+    .preview-img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid var(--sand);}
+    /* Price preview */
+    .pp{background:var(--linen);border-radius:8px;padding:0.8rem 1rem;margin-top:0.75rem;}
+    .pp-title{font-size:0.64rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);margin-bottom:0.45rem;}
+    .pp-row{display:flex;justify-content:space-between;padding:0.25rem 0;font-size:0.82rem;color:var(--ash);border-bottom:1px solid rgba(196,184,154,0.2);}
+    .pp-row:last-child{border:none;}
+    .pp-val{font-family:var(--fd);font-size:0.92rem;font-weight:600;color:var(--ink);}
+    /* Toggle */
+    .toggle-row{display:flex;gap:0.85rem;}
+    .toggle-item{flex:1;display:flex;align-items:center;gap:0.7rem;padding:0.85rem 1rem;background:var(--linen);border:1.5px solid transparent;border-radius:8px;cursor:pointer;transition:all 0.2s;}
+    .toggle-item:has(input:checked){background:rgba(192,57,43,0.06);border-color:rgba(192,57,43,0.28);}
+    .toggle-item input{accent-color:var(--ember);width:16px;height:16px;flex-shrink:0;cursor:pointer;}
+    .tg-label{font-size:0.84rem;font-weight:500;color:var(--ink);}
+    .tg-sub{font-size:0.7rem;color:var(--ash);margin-top:1px;}
+    /* Footer */
+    .form-footer{background:var(--cream);border-top:1px solid var(--sand);padding:1.2rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;}
+    .footer-hint{font-size:0.73rem;color:var(--ash);display:flex;align-items:center;gap:0.35rem;}
+    .btn-cancel{background:transparent;border:1.5px solid var(--sand);color:var(--ash);padding:0.68rem 1.3rem;border-radius:50px;font-family:var(--fb);font-size:0.82rem;font-weight:500;cursor:pointer;text-decoration:none;transition:all 0.2s;}
+    .btn-cancel:hover{border-color:var(--ink);color:var(--ink);}
+    .btn-save{background:var(--ember);color:white;border:none;padding:0.68rem 1.8rem;border-radius:50px;font-family:var(--fb);font-size:0.84rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:0.5rem;transition:all 0.22s;}
+    .btn-save:hover{background:var(--rust);transform:translateY(-2px);box-shadow:0 6px 20px rgba(192,57,43,0.28);}
+    @media(max-width:900px){.main{margin-left:0;}.row2,.row3{grid-template-columns:1fr;}.toggle-row{flex-direction:column;}}
+    @media(max-width:600px){.content{padding:1rem;}}
+  </style>
+</head>
+<body>
+<div th:replace="~{fragments/admin-sidebar :: sidebar(${pizza.id != null ? 'pizzas' : 'pizza-add'})}"></div>
+
+<div class="admin-main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <a th:href="@{/pizza}" class="back-btn"><i class="fas fa-arrow-left" style="font-size:0.75rem"></i> Danh sách</a>
+      <span class="topbar-title" th:text="${pizza.id != null ? 'Sửa: ' + pizza.name : 'Thêm Pizza mới'}"></span>
+    </div>
+    <div class="topbar-right">
+      <i class="fas fa-user-shield" style="color:var(--stone)"></i>
+      <span sec:authentication="name">Admin</span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="breadcrumb">
+      <a th:href="@{/admin}">Dashboard</a>
+      <i class="fas fa-chevron-right"></i>
+      <a th:href="@{/pizza}">Danh sách Pizza</a>
+      <i class="fas fa-chevron-right"></i>
+      <span th:text="${pizza.id != null ? 'Chỉnh sửa' : 'Thêm mới'}"></span>
+    </div>
+
+    <form th:action="${pizza.id != null ? '/pizza/edit/' + pizza.id : '/pizza/add'}"
+          method="post" enctype="multipart/form-data">
+      <input type="hidden" name="existingImageUrl" th:value="${pizza.imageUrl}">
+
+      <!-- Thông tin cơ bản -->
+      <div class="form-card">
+        <div class="fc-head"><div class="fc-icon"><i class="fas fa-info-circle"></i></div><span class="fc-title">Thông tin cơ bản</span></div>
+        <div class="fc-body">
+          <div class="field">
+            <label>Tên pizza <span class="req">*</span></label>
+            <input type="text" name="name" th:value="${pizza.name}" placeholder="VD: Margherita, Truffle Bianca..." required>
+          </div>
+          <div class="field">
+            <label>Mô tả</label>
+            <textarea name="description" placeholder="Hương vị, đặc điểm nổi bật..." th:text="${pizza.description}"></textarea>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>Danh mục</label>
+              <select name="categoryId">
+                <option value="">— Chọn danh mục —</option>
+                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"
+                        th:selected="${pizza.category != null and pizza.category.id == cat.id}"></option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nguyên liệu</label>
+              <input type="text" name="ingredients" th:value="${pizza.ingredients}" placeholder="Mozzarella, cà chua, húng quế...">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hình ảnh -->
+      <div class="form-card">
+        <div class="fc-head"><div class="fc-icon"><i class="fas fa-image"></i></div><span class="fc-title">Hình ảnh sản phẩm</span></div>
+        <div class="fc-body">
+          <div class="img-current" th:if="${pizza.imageUrl != null and !pizza.imageUrl.isEmpty()}">
+            <div class="img-current-label">Ảnh hiện tại</div>
+            <img th:src="${pizza.imageUrl}" th:alt="${pizza.name}" onerror="this.parentNode.style.display='none'">
+          </div>
+          <div class="upload-area" id="uploadArea"
+               ondragover="event.preventDefault();this.classList.add('drag-over')"
+               ondragleave="this.classList.remove('drag-over')"
+               ondrop="handleDrop(event)">
+            <input type="file" name="imageFile" id="imgFile" class="upload-input" accept="image/*" onchange="previewImg(this)">
+            <span class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></span>
+            <div class="upload-text"><strong>Bấm để chọn ảnh</strong> hoặc kéo thả vào đây</div>
+            <div class="upload-sub">PNG, JPG, WEBP — Tối đa 50MB</div>
+          </div>
+          <div class="preview-wrap" id="previewWrap">
+            <div class="img-current-label" style="margin-top:0.7rem;margin-bottom:0.35rem">Ảnh mới đã chọn</div>
+            <img id="previewImgEl" class="preview-img" src="" alt="Preview">
+          </div>
+        </div>
+      </div>
+
+      <!-- Giá bán -->
+      <div class="form-card">
+        <div class="fc-head"><div class="fc-icon"><i class="fas fa-tag"></i></div><span class="fc-title">Giá bán (VNĐ)</span></div>
+        <div class="fc-body">
+          <div class="row3">
+            <div class="field"><label>Giá S (Nhỏ) <span class="req">*</span></label>
+              <input type="number" name="priceSmall" id="pS" th:value="${pizza.priceSmall}" step="1000" min="0" placeholder="129000" required oninput="updPP()"></div>
+            <div class="field"><label>Giá M (Vừa) <span class="req">*</span></label>
+              <input type="number" name="priceMedium" id="pM" th:value="${pizza.priceMedium}" step="1000" min="0" placeholder="189000" required oninput="updPP()"></div>
+            <div class="field"><label>Giá L (Lớn) <span class="req">*</span></label>
+              <input type="number" name="priceLarge" id="pL" th:value="${pizza.priceLarge}" step="1000" min="0" placeholder="259000" required oninput="updPP()"></div>
+          </div>
+          <div class="pp">
+            <div class="pp-title">Xem trước giá</div>
+            <div class="pp-row"><span>Size S — Nhỏ</span><span class="pp-val" id="pvS">—</span></div>
+            <div class="pp-row"><span>Size M — Vừa</span><span class="pp-val" id="pvM">—</span></div>
+            <div class="pp-row"><span>Size L — Lớn</span><span class="pp-val" id="pvL">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cài đặt -->
+      <div class="form-card">
+        <div class="fc-head"><div class="fc-icon"><i class="fas fa-sliders-h"></i></div><span class="fc-title">Cài đặt hiển thị</span></div>
+        <div class="fc-body">
+          <div class="toggle-row">
+            <label class="toggle-item">
+              <input type="checkbox" name="available" value="true" th:checked="${pizza.available or pizza.id == null}">
+              <div><div class="tg-label">🟢 Còn hàng</div><div class="tg-sub">Hiện trong menu, có thể đặt</div></div>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" name="featured" value="true" th:checked="${pizza.featured}">
+              <div><div class="tg-label">⭐ Nổi bật</div><div class="tg-sub">Hiện ở trang chủ</div></div>
+            </label>
+          </div>
+        </div>
+        <div class="form-footer">
+          <div class="footer-hint"><i class="fas fa-info-circle"></i> Trường <span style="color:var(--ember);font-weight:700">*</span> là bắt buộc</div>
+          <div style="display:flex;gap:0.75rem;align-items:center">
+            <a th:href="@{/pizza}" class="btn-cancel">Hủy</a>
+            <button type="submit" class="btn-save">
+              <i class="fas fa-save" style="font-size:0.76rem"></i>
+              <span th:text="${pizza.id != null ? 'Cập nhật Pizza' : 'Thêm Pizza'}">Lưu</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  function previewImg(input){
+    if(input.files&&input.files[0]){
+      const r=new FileReader();
+      r.onload=e=>{
+        document.getElementById('previewImgEl').src=e.target.result;
+        document.getElementById('previewWrap').classList.add('show');
+        document.getElementById('uploadArea').style.borderColor='var(--green)';
+      };
+      r.readAsDataURL(input.files[0]);
+    }
+  }
+  function handleDrop(e){
+    e.preventDefault();
+    document.getElementById('uploadArea').classList.remove('drag-over');
+    const files=e.dataTransfer.files;
+    if(files.length>0){document.getElementById('imgFile').files=files;previewImg(document.getElementById('imgFile'));}
+  }
+  function fmt(v){const n=parseFloat(v);return isNaN(n)||v===''?'—':n.toLocaleString('vi-VN')+'₫';}
+  function updPP(){
+    document.getElementById('pvS').textContent=fmt(document.getElementById('pS').value);
+    document.getElementById('pvM').textContent=fmt(document.getElementById('pM').value);
+    document.getElementById('pvL').textContent=fmt(document.getElementById('pL').value);
+  }
+  updPP();
+</script>
+</body>
+</html>

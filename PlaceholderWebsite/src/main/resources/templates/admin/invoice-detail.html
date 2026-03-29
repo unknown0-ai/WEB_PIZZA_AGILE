@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="'Hóa đơn ' + ${invoice.invoiceNumber} + ' — 4P''s Admin'">Hóa đơn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root{--ink:#1C1814;--ember:#C0392B;--rust:#D4502A;--cream:#FAF6EF;--linen:#F2EBE0;--sand:#E8DDD0;--stone:#C8BAA8;--ash:#8C7B6E;--white:#FFFDFB;--gold:#F4C430;--green:#27AE60;--blue:#2980B9;--fd:'Cormorant Garamond',serif;--fb:'Jost',sans-serif;}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--fb);-webkit-font-smoothing:antialiased;}
+
+    /* Action bar (ẩn khi in) */
+    .action-bar{background:var(--white);border-bottom:1px solid var(--sand);padding:0.85rem 2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:50;}
+    .action-bar-left{display:flex;align-items:center;gap:0.75rem;}
+    .back-btn{display:flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--ash);text-decoration:none;padding:0.4rem 0.8rem;border:1px solid var(--sand);border-radius:6px;transition:all 0.2s;}
+    .back-btn:hover{border-color:var(--ink);color:var(--ink);}
+    .action-title{font-family:var(--fd);font-size:1.2rem;font-weight:600;color:var(--ink);}
+    .action-bar-right{display:flex;gap:0.6rem;}
+    .btn-print{display:flex;align-items:center;gap:0.45rem;background:var(--ink);color:var(--cream);border:none;padding:0.6rem 1.3rem;border-radius:8px;font-family:var(--fb);font-size:0.83rem;font-weight:500;cursor:pointer;transition:all 0.2s;}
+    .btn-print:hover{background:#2E261E;transform:translateY(-1px);}
+    .btn-paid-action{display:flex;align-items:center;gap:0.45rem;background:var(--green);color:white;border:none;padding:0.6rem 1.3rem;border-radius:8px;font-family:var(--fb);font-size:0.83rem;font-weight:500;cursor:pointer;transition:all 0.2s;}
+    .btn-paid-action:hover{background:#1a9e52;}
+    .btn-cancel-inv{display:flex;align-items:center;gap:0.45rem;background:rgba(192,57,43,0.1);color:var(--ember);border:none;padding:0.6rem 1.3rem;border-radius:8px;font-family:var(--fb);font-size:0.83rem;font-weight:500;cursor:pointer;transition:all 0.2s;}
+    .btn-cancel-inv:hover{background:rgba(192,57,43,0.2);}
+
+    /* Flash */
+    .flash-wrap{max-width:900px;margin:1rem auto 0;padding:0 2rem;}
+    .flash{display:flex;align-items:center;gap:0.6rem;padding:0.8rem 1.1rem;border-radius:8px;font-size:0.85rem;border-left:3px solid;}
+    .flash-ok{background:#f0faf4;color:#1a5c35;border-color:#2ecc71;}
+
+    /* ── INVOICE PAPER ── */
+    .invoice-wrap{max-width:800px;margin:2rem auto;padding:0 2rem 4rem;}
+
+    .invoice-paper{
+      background:white;
+      border:1px solid var(--sand);
+      border-radius:12px;
+      overflow:hidden;
+      box-shadow:0 4px 24px rgba(0,0,0,0.06);
+    }
+
+    /* Header */
+    .inv-header{
+      background:var(--ink);
+      padding:2.5rem 2.5rem 2rem;
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:2rem;
+    }
+    .inv-brand-name{font-family:var(--fd);font-size:2rem;font-weight:600;color:var(--cream);line-height:1;}
+    .inv-brand-name b{color:var(--ember);}
+    .inv-brand-sub{font-size:0.7rem;color:var(--stone);margin-top:3px;letter-spacing:0.15em;}
+    .inv-brand-contact{font-size:0.75rem;color:var(--stone);margin-top:0.75rem;line-height:1.7;}
+
+    .inv-title-block{text-align:right;}
+    .inv-title-word{font-family:var(--fd);font-size:2.8rem;font-weight:300;color:var(--cream);line-height:1;letter-spacing:0.05em;}
+    .inv-title-word em{font-style:italic;color:var(--gold);}
+    .inv-number{font-size:0.78rem;color:var(--stone);margin-top:0.3rem;letter-spacing:0.1em;}
+    .inv-status-badge{display:inline-flex;align-items:center;gap:0.35rem;margin-top:0.5rem;padding:0.25rem 0.8rem;border-radius:50px;font-size:0.68rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;}
+    .isb-ISSUED    {background:rgba(41,128,185,0.25);color:#90caf9;}
+    .isb-PAID      {background:rgba(39,174,96,0.25);color:#b7e8cc;}
+    .isb-CANCELLED {background:rgba(192,57,43,0.25);color:#f5a0a0;}
+
+    /* Meta strip */
+    .inv-meta{background:var(--linen);padding:1.25rem 2.5rem;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem;border-bottom:1px solid var(--sand);}
+    .meta-label{font-size:0.65rem;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--ash);margin-bottom:0.25rem;}
+    .meta-val{font-size:0.88rem;color:var(--ink);font-weight:500;}
+    .meta-val.mono{font-family:monospace;color:var(--ember);}
+
+    /* Body */
+    .inv-body{padding:2rem 2.5rem;}
+
+    /* Two columns: customer + order info */
+    .inv-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:2rem;}
+    .info-block{}
+    .info-block-title{font-size:0.68rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--ash);padding-bottom:0.5rem;margin-bottom:0.6rem;border-bottom:2px solid var(--ember);}
+    .info-row{display:flex;gap:0.5rem;font-size:0.84rem;margin-bottom:0.35rem;}
+    .info-row-label{color:var(--ash);flex:0 0 80px;}
+    .info-row-val{color:var(--ink);font-weight:500;flex:1;}
+
+    /* Items table */
+    .items-title{font-size:0.68rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--ash);padding-bottom:0.5rem;margin-bottom:0;border-bottom:2px solid var(--ember);}
+    .items-table{width:100%;border-collapse:collapse;margin-bottom:1.5rem;}
+    .items-table th{padding:0.65rem 0.85rem;text-align:left;font-size:0.66rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);background:var(--linen);border-bottom:1px solid var(--sand);}
+    .items-table th:last-child,.items-table td:last-child{text-align:right;}
+    .items-table td{padding:0.75rem 0.85rem;font-size:0.85rem;color:var(--ink);border-bottom:1px solid var(--linen);}
+    .items-table tbody tr:last-child td{border-bottom:none;}
+    .item-name{font-weight:500;}
+    .item-size{font-size:0.73rem;color:var(--ash);}
+
+    /* Totals */
+    .totals-wrap{display:flex;justify-content:flex-end;margin-bottom:2rem;}
+    .totals-box{width:300px;}
+    .totals-row{display:flex;justify-content:space-between;padding:0.4rem 0;font-size:0.85rem;color:var(--ash);border-bottom:1px solid var(--linen);}
+    .totals-row:last-child{border-bottom:none;}
+    .totals-row.tax{color:var(--ink);}
+    .totals-divider{height:1px;background:var(--sand);margin:0.5rem 0;}
+    .totals-grand{display:flex;justify-content:space-between;padding:0.6rem 0;font-weight:600;}
+    .totals-grand-label{font-size:0.9rem;color:var(--ink);}
+    .totals-grand-val{font-family:var(--fd);font-size:1.5rem;color:var(--ink);}
+
+    /* Payment status bar */
+    .pay-status-bar{margin-bottom:2rem;padding:1rem 1.2rem;border-radius:8px;display:flex;align-items:center;gap:0.75rem;font-size:0.84rem;font-weight:500;}
+    .psb-unpaid{background:#fff8e1;border:1px solid #f0d896;color:#8a6020;}
+    .psb-paid  {background:#f0faf4;border:1px solid #b7e8cc;color:#1a7a45;}
+    .psb-ref   {background:#f3e5f5;border:1px solid #ce93d8;color:#6a1b9a;}
+    .psb-icon{font-size:1.1rem;}
+
+    /* Notes */
+    .inv-notes{background:var(--linen);border-radius:8px;padding:1rem 1.2rem;margin-bottom:1.5rem;font-size:0.83rem;color:var(--ash);line-height:1.6;}
+    .inv-notes strong{color:var(--ink);font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:0.3rem;}
+
+    /* Footer */
+    .inv-footer{background:var(--linen);border-top:1px solid var(--sand);padding:1.25rem 2.5rem;display:flex;align-items:center;justify-content:space-between;font-size:0.75rem;color:var(--ash);}
+    .inv-footer-brand{font-family:var(--fd);font-size:1rem;font-weight:600;color:var(--ink);}
+    .inv-footer-brand b{color:var(--ember);}
+
+    /* ── PRINT STYLES ── */
+    @media print {
+      .action-bar, .flash-wrap { display:none !important; }
+      body { background:white; }
+      .admin-main { margin-left:0 !important; }
+      .admsb { display:none !important; }
+      .invoice-wrap { margin:0; padding:0; max-width:100%; }
+      .invoice-paper { border:none; border-radius:0; box-shadow:none; }
+      @page { margin:1.5cm; }
+    }
+  </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/admin-sidebar :: sidebar('invoices')}"></div>
+
+<div class="admin-main">
+
+  <!-- Action Bar -->
+  <div class="action-bar">
+    <div class="action-bar-left">
+      <a th:href="@{/admin/invoices}" class="back-btn">
+        <i class="fas fa-arrow-left" style="font-size:0.75rem"></i> Danh sách
+      </a>
+      <span class="action-title" th:text="'Hóa đơn ' + ${invoice.invoiceNumber}"></span>
+    </div>
+    <div class="action-bar-right">
+      <!-- Thu tiền (nếu chưa TT) -->
+      <form th:if="${invoice.paymentStatus.name()=='UNPAID'}"
+            th:action="@{/admin/invoices/{id}/paid(id=${invoice.id})}" method="post" style="margin:0">
+        <button type="submit" class="btn-paid-action">
+          <i class="fas fa-hand-holding-usd" style="font-size:0.8rem"></i> Thu tiền
+        </button>
+      </form>
+      <!-- Hủy (nếu chưa hủy) -->
+      <form th:if="${invoice.status.name()!='CANCELLED'}"
+            th:action="@{/admin/invoices/{id}/cancel(id=${invoice.id})}" method="post" style="margin:0">
+        <button type="submit" class="btn-cancel-inv"
+                onclick="return confirm('Hủy hóa đơn này?')">
+          <i class="fas fa-ban" style="font-size:0.8rem"></i> Hủy HĐ
+        </button>
+      </form>
+      <!-- In hóa đơn -->
+      <button class="btn-print" onclick="window.print()">
+        <i class="fas fa-print" style="font-size:0.8rem"></i> In hóa đơn
+      </button>
+    </div>
+  </div>
+
+  <!-- Flash -->
+  <div class="flash-wrap" th:if="${message}">
+    <div class="flash flash-ok">
+      <i class="fas fa-check-circle"></i>
+      <span th:text="${message}"></span>
+    </div>
+  </div>
+
+  <!-- Invoice Paper -->
+  <div class="invoice-wrap">
+    <div class="invoice-paper">
+
+      <!-- Header -->
+      <div class="inv-header">
+        <div>
+          <div class="inv-brand-name"><b>4</b>P's Pizza</div>
+          <div class="inv-brand-sub">Pizza Autentica · Baked with Love</div>
+          <div class="inv-brand-contact">
+            📍 123 Pizza Street, Ho Chi Minh City<br>
+            📞 1900-xxxx &nbsp;·&nbsp; ✉ hello@4pspizza.com<br>
+            MST: 0123456789
+          </div>
+        </div>
+        <div class="inv-title-block">
+          <div class="inv-title-word">Hóa <em>Đơn</em></div>
+          <div class="inv-number" th:text="${invoice.invoiceNumber}"></div>
+          <div>
+            <span class="inv-status-badge" th:classappend="'isb-'+${invoice.status.name()}"
+                  th:text="${invoice.status.name()=='ISSUED'?'Đã xuất':
+                             invoice.status.name()=='PAID'?'Đã thanh toán':'Đã hủy'}">
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meta strip -->
+      <div class="inv-meta">
+        <div>
+          <div class="meta-label">Đơn hàng liên kết</div>
+          <div class="meta-val mono" th:text="${invoice.order.orderNumber}"></div>
+        </div>
+        <div>
+          <div class="meta-label">Ngày xuất hóa đơn</div>
+          <div class="meta-val" th:text="${#temporals.format(invoice.issuedAt,'HH:mm dd/MM/yyyy')}"></div>
+        </div>
+        <div>
+          <div class="meta-label">Ngày thanh toán</div>
+          <div class="meta-val"
+               th:text="${invoice.paidAt != null ? #temporals.format(invoice.paidAt,'HH:mm dd/MM/yyyy') : '—'}">
+          </div>
+        </div>
+      </div>
+
+      <div class="inv-body">
+
+        <!-- Customer + Order info -->
+        <div class="inv-info-grid">
+          <div class="info-block">
+            <div class="info-block-title">Thông tin khách hàng</div>
+            <div class="info-row">
+              <span class="info-row-label">Họ tên</span>
+              <span class="info-row-val" th:text="${invoice.customerName}"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-row-label">Điện thoại</span>
+              <span class="info-row-val" th:text="${invoice.customerPhone ?: '—'}"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-row-label">Email</span>
+              <span class="info-row-val" th:text="${invoice.customerEmail ?: '—'}"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-row-label">Địa chỉ</span>
+              <span class="info-row-val" th:text="${invoice.customerAddress ?: '—'}"></span>
+            </div>
+          </div>
+          <div class="info-block">
+            <div class="info-block-title">Thông tin đơn hàng</div>
+            <div class="info-row">
+              <span class="info-row-label">Trạng thái</span>
+              <span class="info-row-val"
+                    th:text="${invoice.order.status.name()=='DELIVERED'?'✅ Đã giao hàng':
+                               invoice.order.status.name()=='CANCELLED'?'❌ Đã hủy':
+                               invoice.order.status.name()}">
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-row-label">Thanh toán</span>
+              <span class="info-row-val"
+                    th:text="${invoice.order.paymentMethod != null ?
+                              (invoice.order.paymentMethod.name()=='CASH_ON_DELIVERY'?'Tiền mặt khi nhận':
+                               invoice.order.paymentMethod.name()=='CREDIT_CARD'?'Thẻ tín dụng':'Chuyển khoản') : '—'}">
+              </span>
+            </div>
+            <div class="info-row" th:if="${invoice.order.notes != null and invoice.order.notes != ''}">
+              <span class="info-row-label">Ghi chú</span>
+              <span class="info-row-val" th:text="${invoice.order.notes}"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items -->
+        <div class="items-title">Chi tiết sản phẩm</div>
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th style="width:40px">#</th>
+              <th>Tên sản phẩm</th>
+              <th style="width:80px">Size</th>
+              <th style="width:60px;text-align:center">SL</th>
+              <th style="width:130px">Đơn giá</th>
+              <th style="width:140px">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="item,iter : ${invoice.order.items}">
+              <td style="color:var(--stone)" th:text="${iter.index+1}"></td>
+              <td>
+                <div class="item-name" th:text="${item.pizza != null ? item.pizza.name : 'N/A'}"></div>
+                <div class="item-size" th:text="${item.pizza != null ? item.pizza.description : ''}"
+                     style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+              </td>
+              <td>
+                <span style="font-size:0.78rem;font-weight:600;color:var(--ash)"
+                      th:text="${item.size}"></span>
+              </td>
+              <td style="text-align:center;font-weight:600" th:text="${item.quantity}"></td>
+              <td th:text="${#numbers.formatDecimal(item.unitPrice,0,'COMMA',0,'POINT')} + '₫'"
+                  style="color:var(--ash)"></td>
+              <td th:text="${#numbers.formatDecimal(item.totalPrice,0,'COMMA',0,'POINT')} + '₫'"
+                  style="font-weight:600"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Payment status banner -->
+        <div th:switch="${invoice.paymentStatus.name()}">
+          <div th:case="'UNPAID'" class="pay-status-bar psb-unpaid">
+            <span class="psb-icon">⏳</span>
+            <span>Chưa thanh toán — Vui lòng thu tiền từ khách hàng</span>
+          </div>
+          <div th:case="'PAID'" class="pay-status-bar psb-paid">
+            <span class="psb-icon">✅</span>
+            <span>Đã thanh toán
+              <span th:if="${invoice.paidAt != null}"
+                    th:text="'lúc ' + ${#temporals.format(invoice.paidAt,'HH:mm dd/MM/yyyy')}"></span>
+            </span>
+          </div>
+          <div th:case="'REFUNDED'" class="pay-status-bar psb-ref">
+            <span class="psb-icon">↩️</span>
+            <span>Đã hoàn tiền cho khách</span>
+          </div>
+        </div>
+
+        <!-- Totals -->
+        <div class="totals-wrap">
+          <div class="totals-box">
+            <div class="totals-row">
+              <span>Tạm tính</span>
+              <span th:text="${#numbers.formatDecimal(invoice.subtotal,0,'COMMA',0,'POINT')} + '₫'"></span>
+            </div>
+            <div class="totals-row" th:if="${invoice.discount != null and invoice.discount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+              <span>Giảm giá</span>
+              <span style="color:var(--green)"
+                    th:text="'- ' + ${#numbers.formatDecimal(invoice.discount,0,'COMMA',0,'POINT')} + '₫'"></span>
+            </div>
+            <div class="totals-row">
+              <span>Phí giao hàng</span>
+              <span th:text="${invoice.deliveryFee.compareTo(T(java.math.BigDecimal).ZERO)==0 ? 'MIỄN PHÍ' :
+                              #numbers.formatDecimal(invoice.deliveryFee,0,'COMMA',0,'POINT') + '₫'}"
+                    th:style="${invoice.deliveryFee.compareTo(T(java.math.BigDecimal).ZERO)==0 ? 'color:var(--green);font-weight:600' : ''}">
+              </span>
+            </div>
+            <div class="totals-row tax">
+              <span>VAT (<span th:text="${#numbers.formatDecimal(invoice.taxRate.multiply(T(java.math.BigDecimal).valueOf(100)),0,'COMMA',0,'POINT')}">10</span>%)</span>
+              <span th:text="${#numbers.formatDecimal(invoice.taxAmount,0,'COMMA',0,'POINT')} + '₫'"></span>
+            </div>
+            <div class="totals-divider"></div>
+            <div class="totals-grand">
+              <span class="totals-grand-label">Tổng cộng</span>
+              <span class="totals-grand-val"
+                    th:text="${#numbers.formatDecimal(invoice.total,0,'COMMA',0,'POINT')} + '₫'"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="inv-notes" th:if="${invoice.notes != null and invoice.notes != ''}">
+          <strong>Ghi chú</strong>
+          <span th:text="${invoice.notes}"></span>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="inv-footer">
+        <div>
+          <div class="inv-footer-brand"><b>4</b>P's Pizza</div>
+          <div>Cảm ơn quý khách đã tin tưởng sử dụng dịch vụ!</div>
+        </div>
+        <div style="text-align:right">
+          <div>Hóa đơn được tạo tự động bởi hệ thống</div>
+          <div th:text="'Xuất lúc: ' + ${#temporals.format(invoice.issuedAt,'HH:mm dd/MM/yyyy')}"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
