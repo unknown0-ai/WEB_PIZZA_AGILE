@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard — 4P's Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root{
+      --ink:#1C1814;--ember:#C0392B;--rust:#D4502A;
+      --cream:#FAF6EF;--linen:#F2EBE0;--sand:#E8DDD0;
+      --stone:#C8BAA8;--ash:#8C7B6E;--white:#FFFDFB;
+      --gold:#F4C430;--green:#27AE60;--blue:#2980B9;
+      --fd:'Cormorant Garamond',serif;--fb:'Jost',sans-serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html,body{height:100%;}
+    body{font-family:var(--fb);-webkit-font-smoothing:antialiased;}
+
+    /* Stats */
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+    .stat-card{background:var(--white);border:1px solid var(--sand);border-radius:12px;padding:1.4rem 1.5rem;position:relative;overflow:hidden;}
+    .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;}
+    .sc-red::before{background:var(--ember);}
+    .sc-gold::before{background:var(--gold);}
+    .sc-green::before{background:var(--green);}
+    .sc-blue::before{background:var(--blue);}
+    .stat-label{font-size:0.7rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);margin-bottom:0.5rem;}
+    .stat-val{font-family:var(--fd);font-size:2.2rem;font-weight:600;color:var(--ink);line-height:1;}
+    .stat-icon{position:absolute;top:1rem;right:1.2rem;font-size:1.8rem;opacity:0.1;}
+    .stat-sub{font-size:0.75rem;color:var(--ash);margin-top:0.4rem;}
+
+    /* Quick actions */
+    .section-title{font-family:var(--fd);font-size:1.3rem;font-weight:600;color:var(--ink);margin-bottom:1rem;}
+    .actions-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem;}
+    .action-card{background:var(--white);border:1px solid var(--sand);border-radius:12px;padding:1.5rem;text-decoration:none;display:flex;align-items:center;gap:1rem;transition:all 0.2s;}
+    .action-card:hover{border-color:var(--ember);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.08);}
+    .ac-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+    .ac-red{background:rgba(192,57,43,0.1);color:var(--ember);}
+    .ac-gold{background:rgba(244,196,48,0.15);color:#b8860b;}
+    .ac-green{background:rgba(39,174,96,0.1);color:var(--green);}
+    .ac-title{font-size:0.9rem;font-weight:600;color:var(--ink);}
+    .ac-sub{font-size:0.75rem;color:var(--ash);margin-top:2px;}
+
+    /* Table */
+    .table-card{background:var(--white);border:1px solid var(--sand);border-radius:12px;overflow:hidden;}
+    .table-head{padding:1rem 1.4rem;border-bottom:1px solid var(--sand);display:flex;align-items:center;justify-content:space-between;}
+    .table-head-title{font-size:0.72rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink);}
+    .view-all{font-size:0.78rem;color:var(--ember);text-decoration:none;font-weight:500;}
+    .view-all:hover{text-decoration:underline;}
+    table{width:100%;border-collapse:collapse;}
+    thead tr{background:var(--linen);}
+    th{padding:0.7rem 1.1rem;text-align:left;font-size:0.67rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);border-bottom:1px solid var(--sand);}
+    tbody tr{border-bottom:1px solid var(--linen);transition:background 0.15s;}
+    tbody tr:last-child{border-bottom:none;}
+    tbody tr:hover{background:rgba(250,246,239,0.6);}
+    td{padding:0.85rem 1.1rem;font-size:0.83rem;color:var(--ink);vertical-align:middle;}
+    .order-num{font-weight:600;color:var(--ember);font-size:0.8rem;}
+    .s-badge{display:inline-flex;align-items:center;gap:0.3rem;padding:0.22rem 0.7rem;border-radius:50px;font-size:0.68rem;font-weight:500;}
+    .s-badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0.6;}
+    .s-PENDING{background:#fff8e1;color:#8a6020;border:1px solid #f0d896;}
+    .s-CONFIRMED{background:#e3f2fd;color:#1565c0;border:1px solid #90caf9;}
+    .s-PREPARING{background:#fff3e0;color:#e65100;border:1px solid #ffcc80;}
+    .s-OUT_FOR_DELIVERY{background:#f3e5f5;color:#6a1b9a;border:1px solid #ce93d8;}
+    .s-DELIVERED{background:#f0faf4;color:#1a7a45;border:1px solid #b7e8cc;}
+    .s-CANCELLED{background:#fef2f2;color:#9b2c2c;border:1px solid #fed7d7;}
+    .empty-td{text-align:center;padding:2.5rem;color:var(--ash);font-size:0.85rem;}
+    @media(max-width:900px){.stats-grid{grid-template-columns:1fr 1fr;}.actions-grid{grid-template-columns:1fr 1fr;}}
+    @media(max-width:600px){.stats-grid{grid-template-columns:1fr;}.actions-grid{grid-template-columns:1fr;}.admin-content{padding:1rem;}}
+  </style>
+</head>
+<body>
+
+<!-- Sidebar (tự mang theo CSS layout .admin-main, .admin-topbar...) -->
+<div th:replace="~{fragments/admin-sidebar :: sidebar('dashboard')}"></div>
+
+<div class="admin-main">
+  <div class="admin-topbar">
+    <span class="admin-topbar-title">Dashboard</span>
+    <div class="admin-topbar-right">
+      <i class="fas fa-user-shield"></i>
+      <span sec:authentication="name">Admin</span>
+    </div>
+  </div>
+
+  <div class="admin-content">
+
+    <div class="stats-grid">
+      <div class="stat-card sc-red">
+        <i class="fas fa-receipt stat-icon"></i>
+        <div class="stat-label">Đơn chờ xử lý</div>
+        <div class="stat-val" th:text="${pendingOrders}">0</div>
+        <div class="stat-sub">Cần xác nhận ngay</div>
+      </div>
+      <div class="stat-card sc-gold">
+        <i class="fas fa-pizza-slice stat-icon"></i>
+        <div class="stat-label">Tổng pizza</div>
+        <div class="stat-val" th:text="${totalPizzas}">0</div>
+        <div class="stat-sub">Đang phục vụ</div>
+      </div>
+      <div class="stat-card sc-green">
+        <i class="fas fa-check-circle stat-icon"></i>
+        <div class="stat-label">Đã giao hôm nay</div>
+        <div class="stat-val" th:text="${deliveredToday ?: 0}">0</div>
+        <div class="stat-sub">Đơn hoàn thành</div>
+      </div>
+      <div class="stat-card sc-blue">
+        <i class="fas fa-list stat-icon"></i>
+        <div class="stat-label">Tổng đơn hàng</div>
+        <div class="stat-val" th:text="${totalOrders ?: 0}">0</div>
+        <div class="stat-sub">Toàn thời gian</div>
+      </div>
+    </div>
+
+    <div class="section-title">Thao tác nhanh</div>
+    <div class="actions-grid">
+      <a th:href="@{/admin/orders}" class="action-card">
+        <div class="ac-icon ac-red"><i class="fas fa-receipt"></i></div>
+        <div><div class="ac-title">Xem đơn hàng</div><div class="ac-sub">Quản lý & cập nhật trạng thái</div></div>
+      </a>
+      <a th:href="@{/pizza/add}" class="action-card">
+        <div class="ac-icon ac-gold"><i class="fas fa-plus"></i></div>
+        <div><div class="ac-title">Thêm Pizza mới</div><div class="ac-sub">Upload ảnh, đặt giá, danh mục</div></div>
+      </a>
+      <a th:href="@{/pizza}" class="action-card">
+        <div class="ac-icon ac-green"><i class="fas fa-list"></i></div>
+        <div><div class="ac-title">Danh sách Pizza</div><div class="ac-sub">Sửa, xóa, bật/tắt hiển thị</div></div>
+      </a>
+    </div>
+
+    <div class="section-title">Đơn hàng gần đây</div>
+    <div class="table-card">
+      <div class="table-head">
+        <span class="table-head-title"><i class="fas fa-clock" style="margin-right:0.4rem;color:var(--ember)"></i>Mới nhất</span>
+        <a th:href="@{/admin/orders}" class="view-all">Xem tất cả →</a>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Mã đơn</th><th>Khách hàng</th><th>SĐT</th><th>Tổng tiền</th><th>Thời gian</th><th>Trạng thái</th></tr>
+        </thead>
+        <tbody>
+          <tr th:if="${recentOrders == null or #lists.isEmpty(recentOrders)}">
+            <td colspan="6" class="empty-td">
+              <i class="fas fa-inbox" style="font-size:1.5rem;display:block;margin-bottom:0.5rem;opacity:0.4"></i>
+              Chưa có đơn hàng nào
+            </td>
+          </tr>
+          <tr th:each="order : ${recentOrders}">
+            <td class="order-num" th:text="${order.orderNumber}"></td>
+            <td th:text="${order.customerName}"></td>
+            <td th:text="${order.customerPhone}" style="color:var(--ash);font-size:0.8rem"></td>
+            <td th:text="${#numbers.formatDecimal(order.total,0,'COMMA',0,'POINT')} + '₫'"
+                style="font-family:var(--fd);font-size:1rem;font-weight:600"></td>
+            <td th:text="${#temporals.format(order.createdAt,'HH:mm dd/MM')}"
+                style="color:var(--ash);font-size:0.78rem"></td>
+            <td>
+              <span class="s-badge" th:classappend="'s-'+${order.status.name()}"
+                    th:text="${order.status.name()=='PENDING'?'Chờ xác nhận':
+                               order.status.name()=='CONFIRMED'?'Đã xác nhận':
+                               order.status.name()=='PREPARING'?'Đang làm':
+                               order.status.name()=='OUT_FOR_DELIVERY'?'Đang giao':
+                               order.status.name()=='DELIVERED'?'Đã giao':'Đã hủy'}">
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

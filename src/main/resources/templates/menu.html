@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu — 4P's Pizza</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <style>
+        :root {
+            --ink:#1C1814; --bark:#2E261E; --ember:#C0392B;
+            --rust:#D4502A; --cream:#FAF6EF; --linen:#F2EBE0;
+            --sand:#E8DDD0; --stone:#C8BAA8; --ash:#8C7B6E; --white:#FFFDFB;
+            --font-display:'Cormorant Garamond',serif;
+            --font-body:'Jost',sans-serif;
+            --font-jp:'Noto Serif JP',serif;
+            --nav-h:72px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: var(--font-body); background: var(--cream); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+        /* NAV */
+        .site-nav { position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--nav-h);background:rgba(250,246,239,0.94);backdrop-filter:blur(16px) saturate(180%);border-bottom:1px solid rgba(200,186,168,0.4);display:flex;align-items:center; }
+        .nav-inner { max-width:1320px;width:100%;margin:0 auto;padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between; }
+        .nav-brand { text-decoration:none;display:flex;flex-direction:column; }
+        .nav-brand-main { font-family:var(--font-display);font-size:1.7rem;font-weight:600;color:var(--ink);letter-spacing:0.04em;line-height:1; }
+        .nav-brand-main span { color:var(--ember); }
+        .nav-brand-sub { font-family:var(--font-jp);font-size:0.6rem;color:var(--ash);letter-spacing:0.2em;margin-top:2px; }
+        .nav-links { display:flex;list-style:none;gap:0.25rem; }
+        .nav-links a { font-size:0.8rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);text-decoration:none;padding:0.4rem 0.85rem;transition:color 0.2s; }
+        .nav-links a:hover,.nav-links a.active { color:var(--ink); }
+        .nav-right { display:flex;align-items:center;gap:1rem; }
+        .cart-pill { display:flex;align-items:center;gap:0.45rem;background:var(--ink);color:var(--cream);text-decoration:none;padding:0.48rem 1.1rem;border-radius:50px;font-size:0.78rem;font-weight:500;letter-spacing:0.06em;transition:background 0.2s; }
+        .cart-pill:hover { background:var(--ember);color:white; }
+        .cart-num { background:var(--ember);color:white;width:17px;height:17px;border-radius:50%;font-size:0.62rem;font-weight:700;display:flex;align-items:center;justify-content:center; }
+
+        /* PAGE HEADER */
+        .page-header { background:var(--ink); padding:calc(var(--nav-h) + 3rem) 0 3rem; position:relative; overflow:hidden; }
+        .page-header::before { content:'Menu'; position:absolute;bottom:-1rem;right:5%;font-family:var(--font-jp);font-size:12rem;font-weight:400;color:rgba(250,246,239,0.04);line-height:1;letter-spacing:-0.05em;pointer-events:none; }
+        .ph-inner { max-width:1320px;margin:0 auto;padding:0 2.5rem; }
+        .ph-label { font-family:var(--font-jp);font-size:0.68rem;letter-spacing:0.3em;color:var(--stone);margin-bottom:0.6rem; }
+        .ph-title { font-family:var(--font-display);font-size:clamp(2.5rem,5vw,4rem);font-weight:300;color:var(--cream);line-height:1.05; }
+        .ph-title em { font-style:italic;color:var(--ember); }
+        .ph-sub { font-size:0.88rem;color:var(--stone);margin-top:0.75rem;font-weight:300; }
+
+        /* FLASH */
+        .flash-wrap { max-width:1320px;margin:1.5rem auto 0;padding:0 2.5rem; }
+        .flash-success { background:#f0faf4;border:1px solid #2ecc71;border-left:3px solid #2ecc71;border-radius:6px;padding:0.85rem 1.2rem;font-size:0.88rem;color:#1a5c35;display:flex;align-items:center;gap:0.6rem; }
+
+        /* LAYOUT */
+        .menu-layout { max-width:1320px;margin:3rem auto;padding:0 2.5rem;display:grid;grid-template-columns:240px 1fr;gap:3rem; }
+
+        /* SIDEBAR */
+        .sidebar-card { background:var(--white);border:1px solid var(--sand);border-radius:12px;overflow:hidden;position:sticky;top:calc(var(--nav-h) + 1rem); }
+        .sidebar-head { padding:1.1rem 1.4rem;border-bottom:1px solid var(--sand);display:flex;align-items:center;gap:0.6rem; }
+        .sidebar-head-title { font-size:0.72rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink); }
+        .search-wrap { padding:1rem 1.2rem;border-bottom:1px solid var(--sand); }
+        .search-field { display:flex;background:var(--linen);border:1.5px solid transparent;border-radius:6px;overflow:hidden;transition:border-color 0.2s; }
+        .search-field:focus-within { border-color:var(--ember); }
+        .search-field input { flex:1;background:transparent;border:none;padding:0.6rem 0.75rem;font-family:var(--font-body);font-size:0.85rem;color:var(--ink); }
+        .search-field input::placeholder { color:var(--stone); }
+        .search-field input:focus { outline:none; }
+        .search-field button { background:var(--ember);border:none;padding:0 0.9rem;color:white;cursor:pointer;transition:background 0.2s; }
+        .search-field button:hover { background:var(--rust); }
+        .cat-nav { padding:0.75rem 0; }
+        .cat-nav-label { font-size:0.65rem;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--ash);padding:0.5rem 1.4rem 0.25rem; }
+        .cat-item { display:flex;align-items:center;justify-content:space-between;padding:0.6rem 1.4rem;font-size:0.85rem;color:var(--ash);text-decoration:none;transition:all 0.2s;border-left:2.5px solid transparent; }
+        .cat-item:hover { background:var(--linen);color:var(--ink); }
+        .cat-item.active { background:rgba(192,57,43,0.06);color:var(--ember);border-left-color:var(--ember);font-weight:500; }
+
+        /* GRID */
+        .grid-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:1.75rem; }
+        .grid-title { font-family:var(--font-display);font-size:1.8rem;font-weight:600;color:var(--ink); }
+        .grid-count { font-size:0.8rem;color:var(--ash); }
+        .empty-state { text-align:center;padding:4rem 2rem;color:var(--ash); }
+        .empty-icon { font-size:3rem;margin-bottom:0.75rem;display:block; }
+        .pizza-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem; }
+
+        /* PIZZA CARD */
+        .pizza-card { background:var(--white);border:1px solid var(--sand);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:transform 0.3s,box-shadow 0.3s; }
+        .pizza-card:hover { transform:translateY(-5px);box-shadow:0 18px 50px rgba(28,24,20,0.1); }
+        .card-img { position:relative;aspect-ratio:4/3;background:var(--linen);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:5rem; }
+        .card-img img { width:100%;height:100%;object-fit:cover;transition:transform 0.4s; }
+        .pizza-card:hover .card-img img { transform:scale(1.04); }
+        .featured-tag { position:absolute;top:10px;left:10px;background:var(--ember);color:white;font-size:0.6rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:0.2rem 0.65rem;border-radius:50px; }
+        .card-content { padding:1.1rem 1.3rem 0.5rem;flex:1; }
+        .card-title { font-family:var(--font-display);font-size:1.2rem;font-weight:600;color:var(--ink);margin-bottom:0.3rem; }
+        .card-desc { font-size:0.78rem;color:var(--ash);line-height:1.6;margin-bottom:0.75rem; }
+        .card-price-row { display:flex;align-items:baseline;gap:0.3rem; }
+        .price-from { font-size:0.72rem;color:var(--ash); }
+        .price-val { font-family:var(--font-display);font-size:1.25rem;font-weight:600;color:var(--ink); }
+        /* add to cart form */
+        .card-form { padding:0.75rem 1.3rem 1.1rem;border-top:1px solid var(--linen);background:var(--cream); }
+        .card-form-row { display:flex;gap:0.5rem;margin-bottom:0.6rem; }
+        .select-sm { flex:1;background:var(--linen);border:1.5px solid transparent;border-radius:6px;padding:0.45rem 0.6rem;font-family:var(--font-body);font-size:0.78rem;color:var(--ink);cursor:pointer;transition:border-color 0.2s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238C7B6E'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 0.6rem center; }
+        .select-sm:focus { outline:none;border-color:var(--ember); }
+        .qty-input { width:64px;background:var(--linen);border:1.5px solid transparent;border-radius:6px;padding:0.45rem 0.6rem;font-family:var(--font-body);font-size:0.78rem;color:var(--ink);text-align:center;transition:border-color 0.2s; }
+        .qty-input:focus { outline:none;border-color:var(--ember); }
+        .btn-add { width:100%;background:var(--ink);color:var(--cream);border:none;padding:0.65rem;border-radius:6px;font-family:var(--font-body);font-size:0.78rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.5rem;transition:background 0.2s; }
+        .btn-add:hover { background:var(--ember); }
+
+        /* FOOTER */
+        .site-footer { background:var(--bark);color:var(--stone);padding:3.5rem 0 1.75rem;margin-top:5rem; }
+        .footer-inner { max-width:1320px;margin:0 auto;padding:0 2.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem; }
+        .f-brand { font-family:var(--font-display);font-size:1.6rem;font-weight:600;color:var(--cream); }
+        .f-brand span { color:var(--ember); }
+        .f-copy { font-size:0.78rem;color:var(--ash); }
+
+        @media (max-width:1024px) { .menu-layout { grid-template-columns:1fr; } .sidebar-card { position:static; } .pizza-grid { grid-template-columns:1fr 1fr; } }
+        @media (max-width:640px) { .nav-links{display:none} .pizza-grid{grid-template-columns:1fr} }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a class="nav-brand" th:href="@{/}">
+            <div class="nav-brand-main"><span>4</span>P's Pizza</div>
+            <div class="nav-brand-sub">ピザ · Pizza Autentica</div>
+        </a>
+        <ul class="nav-links">
+            <li><a th:href="@{/}">Home</a></li>
+            <li><a th:href="@{/menu}" class="active">Menu</a></li>
+            <li><a th:href="@{/about}">About</a></li>
+            <li><a th:href="@{/contact}">Contact</a></li>
+        </ul>
+        <div class="nav-right">
+            <a class="cart-pill" th:href="@{/cart}">
+                <i class="fas fa-shopping-bag" style="font-size:0.85rem"></i> Cart
+                <span class="cart-num" id="cart-count">0</span>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <div class="ph-inner">
+        <div class="ph-label">メニュー</div>
+        <h1 class="ph-title">Our <em>Menu</em></h1>
+        <p class="ph-sub">Handcrafted with love · Baked in our wood-fired oven</p>
+    </div>
+</div>
+
+<!-- FLASH -->
+<div class="flash-wrap">
+    <div th:if="${message}" class="flash-success">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${message}"></span>
+    </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="menu-layout">
+
+    <!-- SIDEBAR -->
+    <aside>
+        <div class="sidebar-card">
+            <div class="sidebar-head">
+                <i class="fas fa-sliders-h" style="font-size:0.85rem;color:var(--ember)"></i>
+                <span class="sidebar-head-title">Filter & Search</span>
+            </div>
+            <div class="search-wrap">
+                <form th:action="@{/menu}" method="get">
+                    <div class="search-field">
+                        <input type="text" name="search" placeholder="Search pizzas…" th:value="${searchTerm}">
+                        <button type="submit"><i class="fas fa-search" style="font-size:0.8rem"></i></button>
+                    </div>
+                </form>
+            </div>
+            <nav class="cat-nav">
+                <div class="cat-nav-label">Categories</div>
+                <a th:href="@{/menu}" class="cat-item" th:classappend="${selectedCategory == null} ? ' active' : ''">
+                    All Pizzas
+                </a>
+                <a th:each="cat : ${categories}"
+                   th:href="@{/menu(category=${cat.id})}"
+                   th:classappend="${selectedCategory == cat.id} ? ' active' : ''"
+                   th:text="${cat.name}"
+                   class="cat-item"></a>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- GRID -->
+    <main>
+        <div class="grid-head">
+            <h2 class="grid-title">Our Menu</h2>
+            <span class="grid-count" th:text="${#lists.size(pizzas)} + ' pizzas'">0 pizzas</span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(pizzas)}" class="empty-state">
+            <span class="empty-icon">🔍</span>
+            <p style="font-weight:600;margin-bottom:0.4rem">No pizzas found</p>
+            <p style="font-size:0.82rem">Try a different search term or category.</p>
+        </div>
+
+        <div class="pizza-grid" th:unless="${#lists.isEmpty(pizzas)}">
+            <div class="pizza-card" th:each="pizza : ${pizzas}">
+                <div class="card-img">
+                    <span class="featured-tag" th:if="${pizza.featured}">Signature</span>
+                    <img th:src="${pizza.imageUrl}" th:alt="${pizza.name}"
+                         onerror="this.onerror=null;this.style.display='none';this.parentNode.innerHTML='🍕'">
+                </div>
+                <div class="card-content">
+                    <div class="card-title" th:text="${pizza.name}">Pizza Name</div>
+                    <div class="card-desc" th:text="${#strings.abbreviate(pizza.description, 80)}">Description</div>
+                    <div class="card-price-row">
+                        <span class="price-from">From</span>
+                        <span class="price-val" th:text="${#numbers.formatDecimal(pizza.priceSmall, 0, 'COMMA', 0, 'POINT')} + '₫'">89,000₫</span>
+                    </div>
+                </div>
+                <div class="card-form">
+                    <form th:action="@{/cart/add}" method="post">
+                        <input type="hidden" name="pizzaId" th:value="${pizza.id}">
+                        <div class="card-form-row">
+                            <select name="size" class="select-sm">
+                                <option value="SMALL">Small</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="LARGE">Large</option>
+                            </select>
+                            <input type="number" name="quantity" value="1" min="1" max="10" class="qty-input">
+                        </div>
+                        <button type="submit" class="btn-add">
+                            <i class="fas fa-plus" style="font-size:0.7rem"></i> Add to Cart
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- FOOTER -->
+<footer class="site-footer">
+    <div class="footer-inner">
+        <div class="f-brand"><span>4</span>P's Pizza</div>
+        <div class="f-copy">© 2024 4P's Pizza · Handcrafted with ♥</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    fetch('/cart/count').then(r=>r.text()).then(c=>{document.getElementById('cart-count').textContent=c}).catch(()=>{});
+</script>
+</body>
+</html>

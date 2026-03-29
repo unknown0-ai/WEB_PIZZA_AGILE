@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt hàng thành công — 4P's Pizza</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --ink:#1C1814; --bark:#2E261E; --ember:#C0392B;
+            --rust:#D4502A; --cream:#FAF6EF; --linen:#F2EBE0;
+            --sand:#E8DDD0; --stone:#C8BAA8; --ash:#8C7B6E; --white:#FFFDFB;
+            --green:#2ecc71; --green-bg:#f0faf4; --green-border:#b7e8cc;
+            --font-display:'Cormorant Garamond',serif;
+            --font-body:'Jost',sans-serif;
+            --font-jp:'Noto Serif JP',serif;
+            --nav-h:72px;
+        }
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        html { scroll-behavior:smooth; }
+        body { font-family:var(--font-body); background:var(--cream); color:var(--ink); -webkit-font-smoothing:antialiased; }
+
+        /* NAV */
+        .site-nav { position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--nav-h);background:rgba(250,246,239,0.94);backdrop-filter:blur(16px) saturate(180%);border-bottom:1px solid rgba(200,186,168,0.4);display:flex;align-items:center; }
+        .nav-inner { max-width:1320px;width:100%;margin:0 auto;padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between; }
+        .nav-brand { text-decoration:none;display:flex;flex-direction:column; }
+        .nav-brand-main { font-family:var(--font-display);font-size:1.7rem;font-weight:600;color:var(--ink);letter-spacing:0.04em;line-height:1; }
+        .nav-brand-main span { color:var(--ember); }
+        .nav-brand-sub { font-family:var(--font-jp);font-size:0.6rem;color:var(--ash);letter-spacing:0.2em;margin-top:2px; }
+        .nav-links { display:flex;list-style:none;gap:0.25rem; }
+        .nav-links a { font-size:0.8rem;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--ash);text-decoration:none;padding:0.4rem 0.85rem;transition:color 0.2s; }
+        .nav-links a:hover { color:var(--ink); }
+        .nav-right { display:flex;align-items:center;gap:0.75rem; }
+        .cart-pill { display:flex;align-items:center;gap:0.45rem;background:var(--ink);color:var(--cream);text-decoration:none;padding:0.48rem 1.1rem;border-radius:50px;font-size:0.78rem;font-weight:500;letter-spacing:0.06em;transition:background 0.2s; }
+        .cart-pill:hover { background:var(--ember);color:white; }
+        .cart-num { background:var(--ember);color:white;width:17px;height:17px;border-radius:50%;font-size:0.62rem;font-weight:700;display:flex;align-items:center;justify-content:center; }
+
+        /* PAGE */
+        .page { max-width:760px;margin:0 auto;padding:calc(var(--nav-h) + 3rem) 2rem 5rem; }
+
+        /* SUCCESS HERO */
+        .success-hero {
+            text-align:center;
+            padding:3rem 2rem 2.5rem;
+            background:var(--white);
+            border:1px solid var(--sand);
+            border-radius:20px;
+            margin-bottom:1.75rem;
+            position:relative;
+            overflow:hidden;
+            animation: fadeUp 0.5s ease both;
+        }
+        .success-hero::before {
+            content:'';
+            position:absolute;top:0;left:0;right:0;height:4px;
+            background:linear-gradient(90deg, var(--ember), var(--rust), #f39c12, var(--rust), var(--ember));
+        }
+        .check-ring {
+            width:80px;height:80px;border-radius:50%;
+            background:var(--green-bg);border:2px solid var(--green-border);
+            display:flex;align-items:center;justify-content:center;
+            margin:0 auto 1.25rem;
+            animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) 0.2s both;
+        }
+        .check-ring i { color:var(--green);font-size:2rem; }
+        @keyframes popIn {
+            from { opacity:0; transform:scale(0.5); }
+            to   { opacity:1; transform:scale(1); }
+        }
+        .hero-jp { font-family:var(--font-jp);font-size:0.65rem;letter-spacing:0.3em;color:var(--stone);margin-bottom:0.5rem; }
+        .hero-title { font-family:var(--font-display);font-size:2.6rem;font-weight:600;color:var(--ink);line-height:1.1;margin-bottom:0.5rem; }
+        .hero-title em { font-style:italic;color:var(--ember); }
+        .hero-sub { font-size:0.88rem;color:var(--ash);font-weight:300;line-height:1.6; }
+
+        .order-number-pill {
+            display:inline-flex;align-items:center;gap:0.5rem;
+            background:var(--linen);border:1px solid var(--sand);
+            border-radius:50px;padding:0.5rem 1.25rem;
+            margin-top:1.25rem;
+            font-size:0.82rem;color:var(--ash);
+        }
+        .order-number-pill strong { color:var(--ink);font-weight:600;letter-spacing:0.05em; }
+
+        /* CARDS */
+        .card {
+            background:var(--white);border:1px solid var(--sand);
+            border-radius:16px;overflow:hidden;margin-bottom:1.25rem;
+            animation: fadeUp 0.5s ease both;
+        }
+        .card:nth-child(2) { animation-delay:0.05s; }
+        .card:nth-child(3) { animation-delay:0.1s; }
+        .card:nth-child(4) { animation-delay:0.15s; }
+        @keyframes fadeUp {
+            from { opacity:0; transform:translateY(16px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        .card-head {
+            padding:0.85rem 1.4rem;background:var(--linen);
+            border-bottom:1px solid var(--sand);
+            display:flex;align-items:center;gap:0.6rem;
+        }
+        .card-head i { color:var(--ember);font-size:0.85rem; }
+        .card-head-title { font-size:0.7rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--ink); }
+
+        /* STATUS TRACKER */
+        .tracker { padding:1.75rem 1.4rem; }
+        .tracker-steps { display:flex;align-items:flex-start;justify-content:space-between;position:relative; }
+        .tracker-steps::before {
+            content:'';position:absolute;top:16px;left:16px;right:16px;height:2px;
+            background:var(--sand);z-index:0;
+        }
+        .tracker-step { display:flex;flex-direction:column;align-items:center;gap:0.5rem;flex:1;position:relative;z-index:1; }
+        .step-dot {
+            width:32px;height:32px;border-radius:50%;
+            border:2px solid var(--sand);background:var(--white);
+            display:flex;align-items:center;justify-content:center;
+            font-size:0.72rem;color:var(--stone);transition:all 0.3s;
+        }
+        .step-dot.done { background:var(--ember);border-color:var(--ember);color:white; }
+        .step-dot.active { background:var(--white);border-color:var(--ember);color:var(--ember);box-shadow:0 0 0 4px rgba(192,57,43,0.12); }
+        .step-label { font-size:0.68rem;font-weight:500;color:var(--stone);text-align:center;letter-spacing:0.04em;line-height:1.3;max-width:70px; }
+        .step-label.active { color:var(--ember);font-weight:600; }
+        .step-label.done { color:var(--ink); }
+
+        /* INFO GRID */
+        .info-grid { display:grid;grid-template-columns:1fr 1fr;gap:0; }
+        .info-cell {
+            padding:1rem 1.4rem;border-bottom:1px solid var(--linen);
+            border-right:1px solid var(--linen);
+        }
+        .info-cell:nth-child(even) { border-right:none; }
+        .info-cell:nth-last-child(-n+2) { border-bottom:none; }
+        .info-cell-label { font-size:0.65rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--stone);margin-bottom:0.3rem; }
+        .info-cell-value { font-size:0.88rem;color:var(--ink);font-weight:400;line-height:1.45; }
+        .info-cell-value.address { font-size:0.83rem;color:var(--ash); }
+
+        /* STATUS BADGE */
+        .status-badge {
+            display:inline-flex;align-items:center;gap:0.35rem;
+            padding:0.25rem 0.7rem;border-radius:50px;
+            font-size:0.72rem;font-weight:500;
+        }
+        .status-PENDING       { background:#fff8e1;color:#8a6020;border:1px solid #f0d896; }
+        .status-CONFIRMED     { background:#e3f2fd;color:#1565c0;border:1px solid #90caf9; }
+        .status-PREPARING     { background:#fff3e0;color:#e65100;border:1px solid #ffcc80; }
+        .status-OUT_FOR_DELIVERY { background:#f3e5f5;color:#6a1b9a;border:1px solid #ce93d8; }
+        .status-DELIVERED     { background:var(--green-bg);color:#1a7a45;border:1px solid var(--green-border); }
+        .status-CANCELLED     { background:#fef2f2;color:#9b2c2c;border:1px solid #fed7d7; }
+
+        /* ORDER ITEMS */
+        .item-row {
+            display:flex;align-items:center;gap:1rem;
+            padding:1rem 1.4rem;border-bottom:1px solid var(--linen);
+        }
+        .item-row:last-child { border-bottom:none; }
+        .item-img {
+            width:56px;height:56px;border-radius:8px;object-fit:cover;
+            background:var(--linen);flex-shrink:0;
+            display:flex;align-items:center;justify-content:center;
+            color:var(--stone);font-size:1.4rem;overflow:hidden;
+        }
+        .item-img img { width:100%;height:100%;object-fit:cover; }
+        .item-info { flex:1;min-width:0; }
+        .item-name { font-size:0.9rem;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .item-meta { font-size:0.75rem;color:var(--ash);margin-top:0.2rem; }
+        .item-size {
+            display:inline-flex;align-items:center;justify-content:center;
+            width:22px;height:22px;border-radius:50%;
+            background:var(--linen);border:1px solid var(--sand);
+            font-size:0.65rem;font-weight:600;color:var(--bark);margin-right:0.3rem;
+        }
+        .item-price-col { text-align:right;flex-shrink:0; }
+        .item-unit { font-size:0.75rem;color:var(--ash); }
+        .item-total { font-family:var(--font-display);font-size:1.1rem;font-weight:600;color:var(--ink); }
+
+        /* SUMMARY */
+        .summary { padding:0 1.4rem; }
+        .summary-row {
+            display:flex;justify-content:space-between;align-items:center;
+            padding:0.7rem 0;border-bottom:1px solid var(--linen);
+            font-size:0.85rem;
+        }
+        .summary-row:last-child { border-bottom:none; }
+        .summary-label { color:var(--ash); }
+        .summary-val { color:var(--ink);font-weight:500; }
+        .summary-val.discount { color:var(--green); }
+        .summary-total-row {
+            display:flex;justify-content:space-between;align-items:center;
+            padding:1rem 1.4rem;
+            border-top:2px solid var(--sand);
+            background:var(--linen);
+        }
+        .summary-total-label { font-size:0.8rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink); }
+        .summary-total-val { font-family:var(--font-display);font-size:1.6rem;font-weight:600;color:var(--ember); }
+
+        /* PAYMENT METHOD */
+        .payment-info { padding:1rem 1.4rem;display:flex;align-items:center;gap:0.75rem; }
+        .payment-icon { width:38px;height:38px;border-radius:8px;background:var(--linen);border:1px solid var(--sand);display:flex;align-items:center;justify-content:center;color:var(--ember);font-size:1rem;flex-shrink:0; }
+        .payment-label { font-size:0.75rem;color:var(--ash); }
+        .payment-name { font-size:0.9rem;font-weight:500;color:var(--ink); }
+
+        /* NOTES */
+        .notes-box { padding:1rem 1.4rem;font-size:0.85rem;color:var(--ash);line-height:1.65;font-style:italic; }
+
+        /* ACTIONS */
+        .action-row {
+            display:flex;gap:0.75rem;margin-top:2rem;
+            animation: fadeUp 0.5s ease 0.3s both;
+        }
+        .btn-primary {
+            flex:1;padding:0.85rem 1.5rem;
+            background:var(--ember);color:white;border:none;
+            border-radius:10px;font-family:var(--font-body);
+            font-size:0.88rem;font-weight:500;letter-spacing:0.06em;
+            text-decoration:none;text-align:center;
+            transition:background 0.2s;display:block;
+        }
+        .btn-primary:hover { background:var(--rust);color:white; }
+        .btn-outline {
+            flex:1;padding:0.85rem 1.5rem;
+            background:transparent;color:var(--ink);
+            border:1.5px solid var(--sand);
+            border-radius:10px;font-family:var(--font-body);
+            font-size:0.88rem;font-weight:500;letter-spacing:0.06em;
+            text-decoration:none;text-align:center;
+            transition:all 0.2s;display:block;
+        }
+        .btn-outline:hover { border-color:var(--ink);color:var(--ink); }
+
+        @media(max-width:600px) {
+            .page { padding-left:1rem;padding-right:1rem; }
+            .info-grid { grid-template-columns:1fr; }
+            .info-cell { border-right:none; }
+            .info-cell:nth-last-child(-n+2) { border-bottom:1px solid var(--linen); }
+            .info-cell:last-child { border-bottom:none; }
+            .tracker-step .step-label { display:none; }
+            .action-row { flex-direction:column; }
+            .nav-links { display:none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a class="nav-brand" th:href="@{/}">
+            <div class="nav-brand-main"><span>4</span>P's Pizza</div>
+            <div class="nav-brand-sub">ピザ · Pizza Autentica</div>
+        </a>
+        <ul class="nav-links">
+            <li><a th:href="@{/}">Home</a></li>
+            <li><a th:href="@{/menu}">Menu</a></li>
+            <li><a th:href="@{/about}">About</a></li>
+            <li><a th:href="@{/contact}">Contact</a></li>
+        </ul>
+        <div class="nav-right">
+            <a class="cart-pill" th:href="@{/cart}">
+                <i class="fas fa-shopping-bag" style="font-size:0.85rem"></i>
+                <span class="cart-num" id="cart-count">0</span>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="page">
+
+    <!-- SUCCESS HERO -->
+    <div class="success-hero">
+        <div class="check-ring"><i class="fas fa-check"></i></div>
+        <p class="hero-jp">ご注文ありがとうございます</p>
+        <h1 class="hero-title">Đặt hàng <em>thành công!</em></h1>
+        <p class="hero-sub">
+            Cảm ơn bạn đã tin tưởng 4P's Pizza.<br>
+            Chúng tôi sẽ xử lý đơn hàng của bạn ngay bây giờ.
+        </p>
+        <div class="order-number-pill">
+            <i class="fas fa-receipt" style="color:var(--ember)"></i>
+            Mã đơn hàng: <strong th:text="${order.orderNumber}">#4PS-20240001</strong>
+        </div>
+    </div>
+
+    <!-- ORDER STATUS TRACKER -->
+    <div class="card">
+        <div class="card-head">
+            <i class="fas fa-route"></i>
+            <span class="card-head-title">Trạng thái đơn hàng</span>
+        </div>
+        <div class="tracker">
+            <div class="tracker-steps">
+
+                <div class="tracker-step">
+                    <div class="step-dot"
+                         th:classappend="${order.status.name() == 'PENDING' ? 'active' :
+                                          #lists.contains({'CONFIRMED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name()) ? 'done' : ''}">
+                        <i class="fas fa-check" th:if="${#lists.contains({'CONFIRMED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name())}"></i>
+                        <i class="fas fa-clock" th:unless="${#lists.contains({'CONFIRMED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name())}"></i>
+                    </div>
+                    <span class="step-label"
+                          th:classappend="${order.status.name() == 'PENDING' ? 'active' :
+                                           #lists.contains({'CONFIRMED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name()) ? 'done' : ''}">
+                        Chờ xác nhận
+                    </span>
+                </div>
+
+                <div class="tracker-step">
+                    <div class="step-dot"
+                         th:classappend="${order.status.name() == 'CONFIRMED' ? 'active' :
+                                          #lists.contains({'PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name()) ? 'done' : ''}">
+                        <i class="fas fa-check" th:if="${#lists.contains({'PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name())}"></i>
+                        <i class="fas fa-clipboard-check" th:unless="${#lists.contains({'PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name())}"></i>
+                    </div>
+                    <span class="step-label"
+                          th:classappend="${order.status.name() == 'CONFIRMED' ? 'active' :
+                                           #lists.contains({'PREPARING','OUT_FOR_DELIVERY','DELIVERED'}, order.status.name()) ? 'done' : ''}">
+                        Đã xác nhận
+                    </span>
+                </div>
+
+                <div class="tracker-step">
+                    <div class="step-dot"
+                         th:classappend="${order.status.name() == 'PREPARING' ? 'active' :
+                                          #lists.contains({'OUT_FOR_DELIVERY','DELIVERED'}, order.status.name()) ? 'done' : ''}">
+                        <i class="fas fa-check" th:if="${#lists.contains({'OUT_FOR_DELIVERY','DELIVERED'}, order.status.name())}"></i>
+                        <i class="fas fa-fire" th:unless="${#lists.contains({'OUT_FOR_DELIVERY','DELIVERED'}, order.status.name())}"></i>
+                    </div>
+                    <span class="step-label"
+                          th:classappend="${order.status.name() == 'PREPARING' ? 'active' :
+                                           #lists.contains({'OUT_FOR_DELIVERY','DELIVERED'}, order.status.name()) ? 'done' : ''}">
+                        Đang làm
+                    </span>
+                </div>
+
+                <div class="tracker-step">
+                    <div class="step-dot"
+                         th:classappend="${order.status.name() == 'OUT_FOR_DELIVERY' ? 'active' :
+                                          order.status.name() == 'DELIVERED' ? 'done' : ''}">
+                        <i class="fas fa-check" th:if="${order.status.name() == 'DELIVERED'}"></i>
+                        <i class="fas fa-motorcycle" th:unless="${order.status.name() == 'DELIVERED'}"></i>
+                    </div>
+                    <span class="step-label"
+                          th:classappend="${order.status.name() == 'OUT_FOR_DELIVERY' ? 'active' :
+                                           order.status.name() == 'DELIVERED' ? 'done' : ''}">
+                        Đang giao
+                    </span>
+                </div>
+
+                <div class="tracker-step">
+                    <div class="step-dot" th:classappend="${order.status.name() == 'DELIVERED' ? 'done' : ''}">
+                        <i class="fas fa-check" th:if="${order.status.name() == 'DELIVERED'}"></i>
+                        <i class="fas fa-house" th:unless="${order.status.name() == 'DELIVERED'}"></i>
+                    </div>
+                    <span class="step-label" th:classappend="${order.status.name() == 'DELIVERED' ? 'done' : ''}">
+                        Đã giao
+                    </span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- THÔNG TIN ĐƠN HÀNG -->
+    <div class="card">
+        <div class="card-head">
+            <i class="fas fa-user"></i>
+            <span class="card-head-title">Thông tin đơn hàng</span>
+        </div>
+        <div class="info-grid">
+            <div class="info-cell">
+                <div class="info-cell-label">Khách hàng</div>
+                <div class="info-cell-value" th:text="${order.customerName}">Nguyễn Văn A</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-cell-label">Số điện thoại</div>
+                <div class="info-cell-value" th:text="${order.customerPhone}">0901234567</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-cell-label">Email</div>
+                <div class="info-cell-value" th:text="${order.customerEmail}">user@email.com</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-cell-label">Trạng thái</div>
+                <div class="info-cell-value">
+                    <span class="status-badge"
+                          th:classappend="'status-' + ${order.status.name()}"
+                          th:text="${order.status.name() == 'PENDING' ? 'Chờ xác nhận' :
+                                     order.status.name() == 'CONFIRMED' ? 'Đã xác nhận' :
+                                     order.status.name() == 'PREPARING' ? 'Đang chuẩn bị' :
+                                     order.status.name() == 'OUT_FOR_DELIVERY' ? 'Đang giao hàng' :
+                                     order.status.name() == 'DELIVERED' ? 'Đã giao' : 'Đã hủy'}">
+                    </span>
+                </div>
+            </div>
+            <div class="info-cell" style="grid-column: 1 / -1" th:if="${order.deliveryAddress != null}">
+                <div class="info-cell-label">Địa chỉ giao hàng</div>
+                <div class="info-cell-value address" th:text="${order.deliveryAddress}">123 Đường ABC, Quận 1, TP.HCM</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-cell-label">Thời gian đặt</div>
+                <div class="info-cell-value"
+                     th:text="${#temporals.format(order.createdAt, 'HH:mm - dd/MM/yyyy')}">
+                    14:30 - 24/03/2026
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHƯƠNG THỨC THANH TOÁN -->
+    <div class="card">
+        <div class="card-head">
+            <i class="fas fa-credit-card"></i>
+            <span class="card-head-title">Thanh toán</span>
+        </div>
+        <div class="payment-info">
+            <div class="payment-icon">
+                <i class="fas fa-money-bill-wave" th:if="${order.paymentMethod?.name() == 'CASH_ON_DELIVERY'}"></i>
+                <i class="fas fa-credit-card"     th:if="${order.paymentMethod?.name() == 'CREDIT_CARD'}"></i>
+                <i class="fas fa-university"      th:if="${order.paymentMethod?.name() == 'BANK_TRANSFER'}"></i>
+            </div>
+            <div>
+                <div class="payment-label">Phương thức</div>
+                <div class="payment-name"
+                     th:text="${order.paymentMethod?.name() == 'CASH_ON_DELIVERY' ? 'Thanh toán khi nhận hàng (COD)' :
+                                order.paymentMethod?.name() == 'CREDIT_CARD' ? 'Thẻ tín dụng / Ghi nợ' :
+                                order.paymentMethod?.name() == 'BANK_TRANSFER' ? 'Chuyển khoản ngân hàng' : 'Chưa xác định'}">
+                    COD
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CÁC MÓN ĐÃ ĐẶT -->
+    <div class="card">
+        <div class="card-head">
+            <i class="fas fa-pizza-slice"></i>
+            <span class="card-head-title">Các món đã đặt</span>
+        </div>
+
+        <div th:each="item : ${order.items}" class="item-row">
+            <div class="item-img">
+                <img th:if="${item.pizza.imageUrl != null && !item.pizza.imageUrl.isEmpty()}"
+                     th:src="${item.pizza.imageUrl}" th:alt="${item.pizza.name}">
+                <i class="fas fa-pizza-slice"
+                   th:unless="${item.pizza.imageUrl != null && !item.pizza.imageUrl.isEmpty()}"></i>
+            </div>
+            <div class="item-info">
+                <div class="item-name" th:text="${item.pizza.name}">Margherita</div>
+                <div class="item-meta">
+                    <span class="item-size"
+                          th:text="${item.size.name() == 'SMALL' ? 'S' : item.size.name() == 'MEDIUM' ? 'M' : 'L'}">M</span>
+                    <span th:text="${item.size.name() == 'SMALL' ? 'Size nhỏ' : item.size.name() == 'MEDIUM' ? 'Size vừa' : 'Size lớn'}">Size vừa</span>
+                    &nbsp;·&nbsp; x<span th:text="${item.quantity}">1</span>
+                </div>
+            </div>
+            <div class="item-price-col">
+                <div class="item-unit"
+                     th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' đ/cái'"></div>
+                <div class="item-total"
+                     th:text="${#numbers.formatDecimal(item.totalPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></div>
+            </div>
+        </div>
+
+        <!-- GHI CHÚ -->
+        <div th:if="${order.notes != null && !order.notes.isEmpty()}"
+             style="padding:0 1.4rem;border-top:1px solid var(--linen);">
+            <div style="padding:0.85rem 0;font-size:0.68rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--stone);">Ghi chú</div>
+            <div class="notes-box" th:text="${order.notes}"></div>
+            <div style="height:1rem"></div>
+        </div>
+
+        <!-- TỔNG TIỀN -->
+        <div class="summary" style="padding-top:0.5rem">
+            <div class="summary-row">
+                <span class="summary-label">Tạm tính</span>
+                <span class="summary-val"
+                      th:text="${#numbers.formatDecimal(order.subtotal, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
+            </div>
+            <div class="summary-row" th:if="${order.deliveryFee != null && order.deliveryFee.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                <span class="summary-label">Phí giao hàng</span>
+                <span class="summary-val"
+                      th:text="${#numbers.formatDecimal(order.deliveryFee, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
+            </div>
+            <div class="summary-row" th:if="${order.discount != null && order.discount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                <span class="summary-label">Giảm giá</span>
+                <span class="summary-val discount"
+                      th:text="'- ' + ${#numbers.formatDecimal(order.discount, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
+            </div>
+        </div>
+        <div class="summary-total-row">
+            <span class="summary-total-label">Tổng cộng</span>
+            <span class="summary-total-val"
+                  th:text="${#numbers.formatDecimal(order.total, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
+        </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="action-row">
+        <a th:href="@{/menu}" class="btn-primary">
+            <i class="fas fa-pizza-slice"></i> Đặt thêm pizza
+        </a>
+        <a th:href="@{/order/history}" class="btn-outline">
+            <i class="fas fa-receipt"></i> Lịch sử đơn hàng
+        </a>
+    </div>
+
+</div>
+
+<script>
+    fetch('/cart/count')
+        .then(r => r.text())
+        .then(c => { const el = document.getElementById('cart-count'); if (el) el.textContent = c; })
+        .catch(() => {});
+</script>
+
+</body>
+</html>

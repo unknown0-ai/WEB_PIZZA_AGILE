@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Không có quyền truy cập — 4P's Pizza</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --ink:#1C1814; --ember:#C0392B; --cream:#FAF6EF; --sand:#E8DDD0; --ash:#8C7B6E; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:'Jost',sans-serif; background:var(--cream); color:var(--ink); min-height:100vh; display:flex; align-items:center; justify-content:center; }
+        .box { text-align:center; max-width:440px; padding:2rem; }
+        .icon { font-size:5rem; margin-bottom:1.5rem; display:block; opacity:0.7; }
+        h1 { font-family:'Cormorant Garamond',serif; font-size:2.5rem; font-weight:600; margin-bottom:0.5rem; }
+        h1 em { font-style:italic; color:var(--ember); }
+        p { color:var(--ash); font-size:0.92rem; line-height:1.7; margin-bottom:2rem; }
+        .actions { display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap; }
+        .btn { display:inline-flex; align-items:center; gap:0.5rem; padding:0.8rem 1.8rem; border-radius:50px; font-family:'Jost',sans-serif; font-size:0.82rem; font-weight:500; text-decoration:none; transition:all 0.2s; }
+        .btn-fill { background:var(--ember); color:white; }
+        .btn-fill:hover { background:#D4502A; transform:translateY(-1px); color:white; }
+        .btn-outline { border:1.5px solid var(--sand); color:var(--ink); }
+        .btn-outline:hover { border-color:var(--ink); }
+        .code { font-size:0.72rem; color:var(--ash); margin-top:1.5rem; letter-spacing:0.1em; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <span class="icon">🚫</span>
+    <h1>Không có <em>quyền</em></h1>
+    <p>Bạn không có quyền truy cập vào trang này.<br>Vui lòng liên hệ quản trị viên nếu bạn cho rằng đây là lỗi.</p>
+    <div class="actions">
+        <a th:href="@{/}" class="btn btn-fill">
+            <i class="fas fa-home" style="font-size:0.78rem"></i> Về trang chủ
+        </a>
+        <a th:href="@{/login}" class="btn btn-outline">
+            <i class="fas fa-sign-in-alt" style="font-size:0.78rem"></i> Đăng nhập lại
+        </a>
+    </div>
+    <div class="code">HTTP 403 — Access Denied</div>
+</div>
+</body>
+</html>
